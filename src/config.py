@@ -13,3 +13,15 @@ LLM_MODEL = os.environ.get("LLM_MODEL", "google/gemma-4-e2b")
 # Paramètres d'appel
 LLM_TEMPERATURE = 0
 LLM_MAX_TOKENS = 60
+
+# Matrice des gains (Axelrod) : (mon coup, coup adverse) -> mon gain
+PAYOFFS = {
+    ("C", "C"): 3,
+    ("D", "C"): 5,
+    ("C", "D"): 0,
+    ("D", "D"): 1,
+}
+
+# Nombre de tours par partie
+N_ROUNDS_CODED = 200
+N_ROUNDS_LLM = 50
