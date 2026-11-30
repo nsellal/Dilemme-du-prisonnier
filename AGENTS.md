@@ -18,7 +18,7 @@ Rejouer le tournoi d'Axelrod (1981) sur le dilemme du prisonnier itératif : des
 | 6 | Bronze → silver (Parquet) | fait |
 | 7 | dbt : staging, intermediate + tests | fait |
 | 8 | dbt : marts + tests | fait |
-| 9 | Application Streamlit | à faire |
+| 9 | Application Streamlit | fait |
 | 10 | README + synthèse des résultats | à faire |
 
 ## 3. Environnement et installation
