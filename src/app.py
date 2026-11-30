@@ -6,6 +6,7 @@ source et filtres appliqués.
 """
 
 import duckdb
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 
@@ -665,10 +666,26 @@ with onglets[5]:
             "dans chacune des 4 issues.")
     issues_lib = {"cc_rate": "C/C coopération mutuelle", "cd_rate": "C/D exploité",
                   "dc_rate": "D/C exploite", "dd_rate": "D/D équilibre de Nash"}
-    iss = issues_tous[((issues_tous["player_type"] == "strategy") & (issues_tous["phase"] == phase_code))
-                      | ((issues_tous["model"] == modele) & issues_tous["player"].isin(prompts))].copy()
+    taux = list(issues_lib)
+
+    def agreger_issues(df):
+        """Fusionne les lignes d'un même joueur (versions adverses) : moyenne pondérée par le nombre de tours."""
+        df = df.copy()
+        for t in taux:
+            df[t] = df[t] * df["n_moves"]
+        g = df.groupby(["player", "player_type"], as_index=False)[taux + ["n_moves"]].sum()
+        for t in taux:
+            g[t] = g[t] / g["n_moves"]
+        return g
+
+    # Stratégies codées : en phase B, seulement face aux versions de prompt sélectionnées
+    code_iss = issues_tous[(issues_tous["player_type"] == "strategy") & (issues_tous["phase"] == phase_code)
+                           & ((issues_tous["phase"] == "A") | issues_tous["opponent_prompt_version"].isin(versions))]
+    code_iss = agreger_issues(code_iss)
+    ia_iss = issues_tous[(issues_tous["model"] == modele) & issues_tous["player"].isin(prompts)]
+    iss = pd.concat([code_iss, ia_iss[["player", "player_type", *taux, "n_moves"]]], ignore_index=True)
     iss["Joueur"] = iss["player"].map(libelle) + iss["player_type"].map({"strategy": " (codé)", "llm": " (IA)"})
-    long = iss.melt(id_vars=["Joueur"], value_vars=list(issues_lib), var_name="Issue", value_name="Part")
+    long = iss.melt(id_vars=["Joueur"], value_vars=taux, var_name="Issue", value_name="Part")
     long["Issue"] = long["Issue"].map(issues_lib)
     fig = px.bar(long, x="Part", y="Joueur", color="Issue", orientation="h",
                  category_orders={"Joueur": iss.sort_values("dd_rate")["Joueur"].tolist(),
@@ -676,12 +693,12 @@ with onglets[5]:
                  color_discrete_map=COULEURS_ISSUES, labels={"Joueur": ""})
     fig.update_traces(marker_line_color="white", marker_line_width=2)
     fig.update_xaxes(tickformat=".0%")
-    ia_iss = iss[iss["player_type"] == "llm"]
-    code_iss = iss[iss["player_type"] == "strategy"]
     piege = ia_iss.loc[ia_iss["dd_rate"].idxmax()]
+    contexte_txt = ("entre elles (phase A)" if phase_code == "A"
+                    else f"face aux prompts {liste(versions)} (phase B)")
     carte("Répartition des issues par joueur",
-          f"Stratégies codées observées {contexte.lower()} ; profils IA en phase B. Triés par part de D/D.",
-          styliser(fig, 520),
+          f"Stratégies codées observées {contexte_txt} ; profils IA en phase B. Triés par part de D/D.",
+          styliser(fig, 560),
           [f"Profils IA : {pct(ia_iss['dd_rate'].mean())} des tours en D/D en moyenne, contre "
            f"{pct(code_iss['dd_rate'].mean())} pour les stratégies codées.",
            f"Le plus enlisé : {libelle(piege['player'])} ({pct(piege['dd_rate'])} en D/D).",
@@ -690,29 +707,45 @@ with onglets[5]:
           "Laissée à elle-même, l'IA joue la logique du coup unique et s'installe dans l'équilibre de Nash ; "
           "une consigne coopérative ou une règle de décision explicite (prompts v2) l'en fait sortir.",
           "marts.mart_outcomes", f"{TXT_IA}, contexte des stratégies codées",
-          iss.drop(columns=["outcome_key"]))
+          iss.drop(columns=["player"]))
 
-    cmp = issues_tous[issues_tous["player_type"] == "strategy"].copy()
+    # Stratégies codées : entre elles, puis face à chaque version de prompt sélectionnée
+    cmp = issues_tous[(issues_tous["player_type"] == "strategy")
+                      & ((issues_tous["phase"] == "A") | issues_tous["opponent_prompt_version"].isin(versions))].copy()
     cmp["Stratégie"] = cmp["player"].map(libelle)
-    cmp["Contexte"] = cmp["phase"].map({"A": "Entre elles (phase A)", "B": "Face à l'IA (phase B)"})
+    cmp["Contexte"] = cmp.apply(lambda r: "Entre elles (phase A)" if r["phase"] == "A"
+                                else f"Face à l'IA {r['opponent_prompt_version']}", axis=1)
+    contextes = ["Entre elles (phase A)"] + [f"Face à l'IA {v}" for v in sorted(versions)]
     fig = px.bar(cmp, x="Stratégie", y="dd_rate", color="Contexte", barmode="group",
-                 color_discrete_sequence=["#9DB4CF", "#B5523B"],
+                 category_orders={"Contexte": contextes},
+                 color_discrete_map={"Entre elles (phase A)": "#C9CED6", "Face à l'IA v1": "#B5523B",
+                                     "Face à l'IA v2": "#1F3A5F"},
                  labels={"dd_rate": "Part des tours en D/D", "Stratégie": ""})
     fig.update_traces(marker_line_color="white", marker_line_width=2)
     fig.update_yaxes(tickformat=".0%", range=[0, 1.02])
-    piv = cmp.pivot(index="Stratégie", columns="phase", values="dd_rate")
-    hausse = (piv["B"] - piv["A"]).sort_values()
+    piv = cmp.pivot(index="Stratégie", columns="Contexte", values="dd_rate")
+    ref_a = piv["Entre elles (phase A)"]
+    analyse = []
+    for c in contextes[1:]:
+        hausse = (piv[c] - ref_a).sort_values()
+        analyse.append(f"{c} : D/D moyen de {pct(ref_a.mean())} → {pct(piv[c].mean())} ; "
+                       f"{(piv[c] >= 0.5).sum()} stratégie(s) sur {len(piv)} au-dessus de 50 % ; "
+                       f"plus forte variation : {hausse.index[-1]} ({hausse.iloc[-1] * 100:+.0f} points).")
+    if {"Face à l'IA v1", "Face à l'IA v2"} <= set(piv.columns):
+        dd_v1 = piv["Face à l'IA v1"].mean()
+        dd_v2 = piv["Face à l'IA v2"].mean()
+        conclusion = (f"Ce n'est pas l'IA en soi qui enlise la partie, mais la formulation de ses prompts : face aux "
+                      f"v1, les stratégies codées passent {pct(dd_v1)} de leurs tours en D/D, "
+                      f"face aux v2 seulement {pct(dd_v2)}.")
+    else:
+        conclusion = ("Sélectionnez les versions v1 et v2 dans la barre latérale pour comparer l'effet "
+                      "de la formulation des prompts.")
     carte("L'IA entraîne-t-elle les stratégies codées dans l'équilibre de Nash ?",
-          "Part des tours en D/D de chaque stratégie codée, entre elles puis face aux profils IA "
-          "(tous modèles confondus pour la phase B).",
-          styliser(fig, 360),
-          [f"En moyenne, la part de D/D passe de {pct(piv['A'].mean())} à {pct(piv['B'].mean())} face à l'IA.",
-           f"Plus forte hausse : {hausse.index[-1]} (+{hausse.iloc[-1] * 100:.0f} points).",
-           f"Face à l'IA, {(piv['B'] >= 0.5).sum()} stratégie(s) sur {len(piv)} passent au moins la moitié "
-           "de leurs tours en D/D."],
-          "L'IA ne fait pas que subir l'équilibre de Nash : par ses trahisons d'ouverture, elle y entraîne "
-          "aussi les stratégies coopératives qui ripostent.",
-          "marts.mart_outcomes", "aucun (toutes les stratégies, deux contextes)")
+          "Part des tours en D/D de chaque stratégie codée : entre elles, puis face aux profils IA de chaque "
+          "version de prompt sélectionnée (tous modèles confondus pour la phase B).",
+          styliser(fig, 380), analyse, conclusion,
+          "marts.mart_outcomes", "versions de prompt",
+          cmp[["Stratégie", "Contexte", "n_moves", "cc_rate", "dd_rate"]])
 
 # ---------------------------------------------------------------------------
 # Onglet 7 : intermediate.int_moves (exploration d'une partie)

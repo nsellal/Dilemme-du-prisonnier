@@ -17,7 +17,9 @@ avec_memoire as (
         ), 0) as opponent_defections_before,
         max(round) over (partition by game_id, position) as n_rounds,
         case when player_type = 'llm' then split_part(prompt_id, '_v', 1) end as profile,
-        case when player_type = 'llm' then 'v' || split_part(prompt_id, '_v', 2) end as prompt_version
+        case when player_type = 'llm' then 'v' || split_part(prompt_id, '_v', 2) end as prompt_version,
+        -- Version du prompt de l'adversaire quand c'est une IA (ex. 'rancunier_v2' -> 'v2')
+        case when opponent_type = 'llm' then 'v' || split_part(opponent, '_v', 2) end as opponent_prompt_version
     from moves
 )
 

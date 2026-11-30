@@ -75,19 +75,19 @@ Contrôles bloquants : parties complètes, coups dans `{C, D}`, gains conformes 
 
 ## 6. Modèles dbt
 
-Commande : `dbt build --profiles-dir .` depuis la racine (49 PASS).
+Commande : `dbt build --profiles-dir .` depuis la racine (51 PASS).
 Source : `silver.moves` (lecture directe de `silver/moves.parquet`).
 
 | Couche | Modèle | Matérialisation | Grain | Rôle |
 |---|---|---|---|---|
 | staging | `stg_moves` | vue | 1 coup d'un joueur | Clé `move_id` (`game_id_tour_position`), `trim`, date lisible en heure de Paris |
-| intermediate | `int_moves` | table | 1 coup d'un joueur | Mémoire (`prev_*`), `cooperated`, `retaliated`, `forgave`, `unprovoked_defection`, `opponent_defect_rate_before`, `profile`, `target_move`, `matches_target` |
+| intermediate | `int_moves` | table | 1 coup d'un joueur | Mémoire (`prev_*`), `cooperated`, `retaliated`, `forgave`, `unprovoked_defection`, `opponent_defect_rate_before`, `profile`, `prompt_version`, `opponent_prompt_version`, `target_move`, `matches_target` |
 | marts | `mart_strategy_ranking` | table | 1 stratégie | Classement de la phase A |
 | marts | `mart_prompt_evaluation` | table | 1 prompt × 1 modèle | Évaluation des prompts : format, fidélité, score, comportements |
 | marts | `mart_profile_vs_strategy` | table | 1 profil × 1 adversaire | Heatmap de la phase B |
 | marts | `mart_round_dynamics` | table | 1 joueur × 1 tour | Évolution de la coopération au fil des tours |
 | marts | `mart_ai_vs_coded` | table | 1 joueur × 1 adversaire | IA contre stratégies codées sur les 50 premiers tours |
-| marts | `mart_outcomes` | table | 1 joueur × 1 phase | Répartition des issues C/C, C/D, D/C, D/D (équilibre de Nash) |
+| marts | `mart_outcomes` | table | 1 joueur × 1 phase × 1 version de prompt adverse | Répartition des issues C/C, C/D, D/C, D/D (équilibre de Nash) |
 
 Conventions :
 - `retaliated`, `forgave` et `unprovoked_defection` ne sont renseignés que si la situation s'est présentée (`null` sinon) : leur moyenne est un taux conditionnel.

@@ -2,12 +2,18 @@ version: 2
 
 models:
   - name: mart_outcomes
-    description: "Répartition des issues d'un tour par joueur. 1 ligne = 1 joueur x 1 phase."
+    description: "Répartition des issues d'un tour par joueur. 1 ligne = 1 joueur x 1 phase x 1 version de prompt adverse."
     data_tests: [not_empty]
     columns:
       - name: outcome_key
-        description: "Clé unique : phase|player|model"
+        description: "Clé unique : phase|player|model|opponent_prompt_version"
         data_tests: [unique, not_null]
+      - name: opponent_prompt_version
+        description: "Version du prompt adverse pour une stratégie codée en phase B (null sinon)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["v1", "v2"]
       - name: dd_rate
         description: "Part des tours en D/D (équilibre de Nash du jeu en un coup)"
         data_tests: [not_null]
