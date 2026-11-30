@@ -41,7 +41,36 @@
 
 ## 5. Formats des fichiers
 
-À compléter aux étapes 5 (bronze) et 6 (silver).
+### Bronze : `bronze/coded_moves.csv` (phase A) et `bronze/llm_moves.csv` (phases B et C)
+
+Mêmes colonnes dans les deux fichiers. Grain : 1 ligne = 1 coup d'un joueur (2 lignes par tour).
+Clé unique : `(game_id, round, position)`.
+
+| Colonne | Contenu |
+|---|---|
+| `game_id` | MD5 tronqué à 12 caractères de `phase\|joueur_a\|joueur_b\|model` |
+| `phase` | `A`, `B` ou `C` |
+| `round` | numéro du tour, à partir de 1 |
+| `position` | `a` ou `b` (distingue les deux joueurs quand ils portent le même nom) |
+| `player`, `opponent` | nom de la stratégie ou `prompt_id` |
+| `player_type`, `opponent_type` | `strategy` ou `llm` |
+| `move`, `opponent_move` | coups joués (`C` / `D`) |
+| `payoff`, `score` | gain du tour, score cumulé du joueur |
+| `played_at` | horodatage UTC, ISO 8601 |
+| `model`, `prompt_id`, `prompt_text`, `history_shown`, `raw_output`, `move_parsed`, `justification`, `response_time` | lignes d'un joueur LLM uniquement, vide sinon |
+
+- `move` = coup réellement joué ; `move_parsed` = coup lu dans la réponse, vide si inexploitable (on joue alors `D` par défaut).
+- `coded_moves.csv` est régénéré entièrement, avec écriture atomique ; `llm_moves.csv` est en ajout seul, reprenable.
+
+### Silver : `silver/moves.parquet` (OBT)
+
+Mêmes colonnes et même grain que le bronze. Les deux fichiers sont empilés, puis :
+- types : `round`, `payoff`, `score`, `played_at` en `int64` ; `response_time` en `float64` ; le reste en texte ;
+- cellules vides converties en `null` ;
+- `played_at` converti en timestamp Unix (secondes, UTC) ;
+- dédoublonnage sur la clé, en gardant la ligne la plus récente.
+
+Contrôles bloquants : parties complètes, coups dans `{C, D}`, gains conformes à la matrice, score égal à la somme cumulée des gains.
 
 ## 6. Modèles dbt
 

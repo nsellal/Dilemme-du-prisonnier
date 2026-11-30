@@ -14,8 +14,8 @@ Rejouer le tournoi d'Axelrod (1981) sur le dilemme du prisonnier itératif : des
 | 2 | Environnement : repo, venv, requirements, documentation | fait |
 | 3 | Premier appel au LLM (`test_llm.py`) | fait |
 | 4 | Stratégies codées + moteur de partie + prompts | fait |
-| 5 | Runs → bronze | à faire |
-| 6 | Bronze → silver (Parquet) | à faire |
+| 5 | Runs → bronze | fait |
+| 6 | Bronze → silver (Parquet) | fait |
 | 7 | dbt : staging, intermediate + tests | à faire |
 | 8 | dbt : marts + tests | à faire |
 | 9 | Application Streamlit | à faire |
