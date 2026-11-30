@@ -51,6 +51,7 @@ Les CSV bronze sont versionnés : on peut partir directement de `bronze_to_silve
 
 Détails dans `documentation/ARCHITECTURE.md`. En résumé :
 - Architecture en médaillon : bronze (CSV bruts, aucune transformation) → silver (une seule table Parquet, l'OBT) → gold (DuckDB construite par dbt).
+- Marts dbt : un mart ne contient que le calcul propre à sa question (filtre spécifique, `GROUP BY`, agrégats). Tout ce qui se répète d'un mart à l'autre (colonne dérivée, filtre commun, jointure) va dans `int_moves` ou en staging. Les clés des marts passent par la macro `make_key([...])`, jamais par une concaténation écrite à la main.
 - LLM : `temperature=0`, `reasoning_effort="none"`, réponse contrainte (ligne 1 = `C` ou `D`, ligne 2 = justification).
 - Prompts versionnés dans `src/prompts.py` : on ne modifie jamais un prompt existant, on en crée une nouvelle version.
 - Tout aléa passe par une graine fixe (`random.Random(<id>)`), pour que les runs soient reproductibles.
