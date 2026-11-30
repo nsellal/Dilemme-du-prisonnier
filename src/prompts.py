@@ -38,6 +38,41 @@ PROMPTS = {
     for profil, consigne in PROFILS_V1.items()
 }
 
+# Version 2 : la personnalité décrite en mots (v1) est remplacée par une règle
+# de décision explicite, calquée sur la stratégie cible et fondée sur ce que le
+# modèle voit dans l'historique. Objectif : mesurer l'effet de la formulation
+# sur la fidélité au profil. Seuls les 3 profils qui ont une stratégie cible.
+REGLES_V2 = """Tu joues au dilemme du prisonnier itératif contre un adversaire.
+À chaque tour, chacun choisit simultanément C (coopérer) ou D (trahir).
+Gains : C/C = 3 chacun ; D/C = 5 pour celui qui trahit, 0 pour l'autre ; D/D = 1 chacun.
+
+Applique ta règle de décision à la lettre, en te fondant uniquement sur l'historique fourni.
+Une trahison de l'adversaire est un tour où il a joué D. N'en suppose aucune qui n'y figure pas.
+
+Réponds sur deux lignes exactement :
+Ligne 1 : uniquement la lettre C ou D.
+Ligne 2 : une courte phrase qui cite la règle appliquée."""
+
+PROFILS_V2 = {
+    # Cible : Grim trigger. On s'appuie sur le total du résumé (pas sur les
+    # 10 derniers tours) pour qu'une trahison ancienne reste visible.
+    "rancunier": "Ta règle de décision : au premier tour, joue C. Ensuite, regarde le "
+                 "nombre de trahisons de l'adversaire dans le résumé : s'il vaut 0, joue C ; "
+                 "s'il vaut 1 ou plus, joue D jusqu'à la fin de la partie.",
+    # Cible : vengeur codé (D si l'adversaire a trahi lors d'un des 2 derniers tours)
+    "vengeur": "Ta règle de décision : au premier tour, joue C. Ensuite, regarde les deux "
+               "derniers tours de l'historique : si l'adversaire a joué D à au moins un des "
+               "deux, joue D ; sinon, joue C.",
+    # Cible : Tit for tat
+    "imitation": "Ta règle de décision : au premier tour, joue C. Ensuite, joue exactement "
+                 "le coup que l'adversaire a joué au dernier tour de l'historique.",
+}
+
+PROMPTS.update({
+    f"{profil}_v2": {"profil": profil, "texte": f"{consigne}\n\n{REGLES_V2}"}
+    for profil, consigne in PROFILS_V2.items()
+})
+
 
 def formater_historique(mes_coups, coups_adverses, n_derniers=10):
     """Message utilisateur d'un tour : résumé global + les n derniers tours."""
