@@ -107,6 +107,9 @@ Conventions :
     ├── bronze/                   coded_moves.csv, llm_moves.csv (versionnés)
     ├── silver/moves.parquet      OBT
     ├── gold/                     warehouse.duckdb (généré, non versionné)
+    ├── dashboard/
+    │   ├── dashboard.py          application Streamlit
+    │   └── DASHBOARD.md          documentation du tableau de bord
     ├── src/
     │   ├── config.py             chemins, matrice des gains, configuration du LLM
     │   ├── strategies.py         les 7 stratégies codées (+ vengeur de référence)
@@ -117,7 +120,6 @@ Conventions :
     │   ├── run_coded.py          phase A → bronze
     │   ├── run_llm.py            phase B → bronze
     │   ├── bronze_to_silver.py   bronze → silver
-    │   ├── app.py                application Streamlit
     │   ├── macros/               generate_schema_name, make_key, test not_empty
     │   └── models/
     │       ├── staging/          _sources.yml, stg_moves

@@ -104,6 +104,9 @@ Chaque prompt est évalué sur trois critères :
     ├── bronze/                   coded_moves.csv, llm_moves.csv (versionnés)
     ├── silver/moves.parquet      OBT
     ├── gold/                     warehouse.duckdb (généré, non versionné)
+    ├── dashboard/
+    │   ├── dashboard.py          application Streamlit
+    │   └── DASHBOARD.md          documentation du tableau de bord
     ├── src/
     │   ├── config.py             chemins, matrice des gains, configuration du LLM
     │   ├── strategies.py         les 7 stratégies codées (+ vengeur de référence)
@@ -114,7 +117,6 @@ Chaque prompt est évalué sur trois critères :
     │   ├── run_coded.py          phase A → bronze
     │   ├── run_llm.py            phase B → bronze
     │   ├── bronze_to_silver.py   bronze → silver
-    │   ├── app.py                application Streamlit
     │   ├── macros/               generate_schema_name, test not_empty
     │   └── models/               staging, intermediate, marts (dbt)
     ├── dbt_project.yml
@@ -138,7 +140,7 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 3. (Optionnel) Régénérer le bronze : `python src/run_coded.py`, puis `caffeinate -i python src/run_llm.py`. On peut ajouter `--limit 2` pour un essai rapide.
 4. Construire le silver : `python src/bronze_to_silver.py`
 5. Construire le gold et lancer les tests : `dbt build --profiles-dir .`
-6. Ouvrir le rapport : `streamlit run src/app.py`
+6. Ouvrir le rapport : `streamlit run dashboard/dashboard.py`
 
 ## Limites
 

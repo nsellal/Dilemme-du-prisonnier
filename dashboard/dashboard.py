@@ -5,11 +5,16 @@ une carte : titre, description, graphique, analyse et conclusion calculées,
 source et filtres appliqués.
 """
 
+import sys
+from pathlib import Path
+
 import duckdb
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+# Le script est dans dashboard/ : on ajoute src/ au chemin d'import pour lire config.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from config import WAREHOUSE_PATH
 
 st.set_page_config(page_title="Dilemme du prisonnier", layout="wide")
