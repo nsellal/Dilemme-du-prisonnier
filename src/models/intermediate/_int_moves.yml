@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: int_moves
+    description: "Coups enrichis (mémoire, rétorsion, pardon, fidélité au profil). 1 ligne = 1 coup d'un joueur."
+    columns:
+      - name: move_id
+        data_tests: [unique, not_null]
+      - name: cooperated
+        data_tests: [not_null]
+      - name: n_rounds
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [50, 200]
+                quote: false
+      - name: profile
+        description: "Profil IA (null pour une stratégie codée)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["neutre", "empathique", "calculateur", "rancunier", "vengeur", "imitation"]
+      - name: target_move
+        description: "Coup de la stratégie cible (null si le profil n'a pas de cible)"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["C", "D"]
