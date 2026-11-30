@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: mart_profile_vs_strategy
+    description: "Profil IA x stratégie adverse (phase B). 1 ligne = 1 affrontement."
+    data_tests: [not_empty]
+    columns:
+      - name: matchup_key
+        description: "Clé unique : prompt_id|opponent|model"
+        data_tests: [unique, not_null]
+      - name: avg_payoff_per_round
+        data_tests: [not_null]

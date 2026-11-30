@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: mart_round_dynamics
+    description: "Coopération et gain moyens par tour. 1 ligne = 1 joueur x 1 tour."
+    data_tests: [not_empty]
+    columns:
+      - name: dynamics_key
+        description: "Clé unique : phase|player|model|round"
+        data_tests: [unique, not_null]
+      - name: cooperation_rate
+        data_tests: [not_null]

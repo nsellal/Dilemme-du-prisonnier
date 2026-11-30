@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: mart_outcomes
+    description: "Répartition des issues d'un tour par joueur. 1 ligne = 1 joueur x 1 phase."
+    data_tests: [not_empty]
+    columns:
+      - name: outcome_key
+        description: "Clé unique : phase|player|model"
+        data_tests: [unique, not_null]
+      - name: dd_rate
+        description: "Part des tours en D/D (équilibre de Nash du jeu en un coup)"
+        data_tests: [not_null]

@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: mart_strategy_ranking
+    description: "Classement des stratégies codées (phase A). 1 ligne = 1 stratégie."
+    data_tests: [not_empty]
+    columns:
+      - name: strategy
+        data_tests: [unique, not_null]
+      - name: avg_payoff_per_round
+        description: "Gain moyen par tour (entre 0 et 5), non arrondi"
+        data_tests: [not_null]

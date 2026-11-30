@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: mart_prompt_evaluation
+    description: "Évaluation des prompts IA. 1 ligne = 1 prompt x 1 modèle."
+    data_tests: [not_empty]
+    columns:
+      - name: evaluation_key
+        description: "Clé unique : prompt_id|model"
+        data_tests: [unique, not_null]
+      - name: format_rate
+        description: "Part des réponses exploitables (entre 0 et 1)"
+        data_tests: [not_null]

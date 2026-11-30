@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: mart_ai_vs_coded
+    description: "Stratégies codées et profils IA face aux mêmes adversaires, sur 50 tours. 1 ligne = 1 joueur x 1 adversaire."
+    data_tests: [not_empty]
+    columns:
+      - name: comparison_key
+        description: "Clé unique : player|opponent|model"
+        data_tests: [unique, not_null]
+      - name: player_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["strategy", "llm"]
