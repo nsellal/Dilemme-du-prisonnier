@@ -97,4 +97,30 @@ Conventions :
 
 ## 7. Arborescence
 
-À compléter quand la structure sera en place.
+    .
+    ├── README.md
+    ├── AGENTS.md                 guide de travail (agents IA, règles git)
+    ├── documentation/ARCHITECTURE.md
+    ├── bronze/                   coded_moves.csv, llm_moves.csv (versionnés)
+    ├── silver/moves.parquet      OBT
+    ├── gold/                     warehouse.duckdb (généré, non versionné)
+    ├── src/
+    │   ├── config.py             chemins, matrice des gains, configuration du LLM
+    │   ├── strategies.py         les 7 stratégies codées (+ vengeur de référence)
+    │   ├── game.py               moteur de partie
+    │   ├── prompts.py            prompts versionnés des profils IA
+    │   ├── llm_player.py         appel au LLM et lecture de la réponse
+    │   ├── test_llm.py           vérifie que LM Studio répond
+    │   ├── run_coded.py          phase A → bronze
+    │   ├── run_llm.py            phase B → bronze
+    │   ├── bronze_to_silver.py   bronze → silver
+    │   ├── app.py                application Streamlit
+    │   ├── macros/               generate_schema_name, test not_empty
+    │   └── models/
+    │       ├── staging/          _sources.yml, stg_moves
+    │       ├── intermediate/     int_moves
+    │       └── marts/            6 marts (un par question métier)
+    ├── dbt_project.yml
+    ├── profiles.yml              DuckDB → gold/warehouse.duckdb
+    ├── .streamlit/config.toml    charte claire
+    └── requirements.txt          versions figées

@@ -19,7 +19,7 @@ Rejouer le tournoi d'Axelrod (1981) sur le dilemme du prisonnier itératif : des
 | 7 | dbt : staging, intermediate + tests | fait |
 | 8 | dbt : marts + tests | fait |
 | 9 | Application Streamlit | fait |
-| 10 | README + synthèse des résultats | à faire |
+| 10 | README + synthèse des résultats | fait |
 
 ## 3. Environnement et installation
 
@@ -34,7 +34,18 @@ Toutes les commandes se lancent depuis la racine du projet :
 
 ## 4. Lancer les scripts
 
-À compléter au fil des étapes.
+Depuis la racine, venv activé, dans cet ordre :
+
+| Commande | Rôle | Produit |
+|---|---|---|
+| `python src/test_llm.py` | Vérifie que LM Studio répond (à lancer avant un run) | rien (affichage) |
+| `python src/run_coded.py` | Phase A : régénère tout, écriture atomique | `bronze/coded_moves.csv` |
+| `caffeinate -i python src/run_llm.py` | Phase B : reprenable, ajoute sans rien écraser ; `--limit N` pour un essai | `bronze/llm_moves.csv` |
+| `python src/bronze_to_silver.py` | Empile, type, dédoublonne, contrôle | `silver/moves.parquet` |
+| `dbt build --profiles-dir .` | Modèles dbt et tests (49 PASS) | `gold/warehouse.duckdb` |
+| `streamlit run src/app.py` | Rapport interactif | — |
+
+Les CSV bronze sont versionnés : on peut partir directement de `bronze_to_silver.py` sans LM Studio.
 
 ## 5. Choix techniques à respecter
 
