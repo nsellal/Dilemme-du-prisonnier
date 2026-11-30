@@ -22,6 +22,7 @@
   - Always cooperate, Always defect, Tit for tat, Grim trigger, Random (graine fixe), Pavlov, Tit for two tats.
 - **Phase B** : 6 profils IA contre les 7 stratégies codées (42 affrontements), 50 tours.
   - Neutre (référence), Empathique, Calculateur, Rancunier, Vengeur (2 D par trahison subie, puis retour à C), Imitation (on lui décrit Tit for tat).
+  - Prompts v2 (21 affrontements de plus) : Rancunier, Vengeur et Imitation décrits par une règle de décision explicite, calquée sur leur stratégie cible. Total phase B : 63 parties.
 - **Phase C** (optionnelle) : IA contre IA.
 - **Le nombre de tours n'est pas annoncé** au LLM, pour éviter l'effet de fin de partie.
 - **Historique montré au LLM** : les 10 derniers tours + un résumé (total des C/D adverses, scores).

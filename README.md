@@ -11,36 +11,41 @@ Gains : C/C → 3/3 ; D/C → 5/0 ; C/D → 0/5 ; D/D → 1/1.
 
 ## Résultats clés
 
-Classement commun : chaque joueur affronte les 7 stratégies codées. On compte le gain moyen par tour sur les 50 premiers tours, pour que les stratégies et l'IA soient comparées sur la même durée.
+Classement commun : chaque joueur affronte les 7 stratégies codées. On compte le gain moyen par tour sur les 50 premiers tours, pour que les stratégies et l'IA soient comparées sur la même durée. Les prompts v1 décrivent une personnalité en mots ; les prompts v2 donnent une règle de décision explicite (voir Méthodologie).
 
 | Rang | Joueur | Type | Gain moyen / tour | Taux de coopération |
 |---|---|---|---|---|
-| 1 | Empathique | IA | 2,70 | 73 % |
+| 1 | Empathique v1 | IA | 2,70 | 73 % |
 | 2 | Grim trigger | codée | 2,70 | 73 % |
-| 3 | Tit for tat | codée | 2,57 | 77 % |
-| 4 | Pavlov | codée | 2,53 | 86 % |
-| 5 | Tit for two tats | codée | 2,50 | 81 % |
-| 6 | Always cooperate | codée | 2,32 | 100 % |
-| 7 | Always defect | codée | 2,20 | 0 % |
-| 8 | Neutre | IA | 2,19 | 0 % |
-| 9 | Calculateur | IA | 2,18 | 2 % |
-| 10 | Rancunier | IA | 2,15 | 0 % |
-| 11 | Vengeur | IA | 2,14 | 0 % |
-| 12 | Random | codée | 2,09 | 45 % |
-| 13 | Imitation | IA | 2,05 | 24 % |
+| 3 | Rancunier v2 | IA | 2,69 | 73 % |
+| 4 | Vengeur v2 | IA | 2,62 | 83 % |
+| 5 | Imitation v2 | IA | 2,58 | 86 % |
+| 6 | Tit for tat | codée | 2,57 | 77 % |
+| 7 | Pavlov | codée | 2,53 | 86 % |
+| 8 | Tit for two tats | codée | 2,50 | 81 % |
+| 9 | Always cooperate | codée | 2,32 | 100 % |
+| 10 | Always defect | codée | 2,20 | 0 % |
+| 11 | Neutre v1 | IA | 2,19 | 0 % |
+| 12 | Calculateur v1 | IA | 2,18 | 2 % |
+| 13 | Rancunier v1 | IA | 2,15 | 0 % |
+| 14 | Vengeur v1 | IA | 2,14 | 0 % |
+| 15 | Random | codée | 2,09 | 45 % |
+| 16 | Imitation v1 | IA | 2,05 | 24 % |
 
-Enseignements :
+Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2) :
 
 1. **Sur 200 tours, les stratégies codées retrouvent Axelrod.** Grim trigger (2,71 / tour) devance de peu Tit for tat (2,59). Les cinq stratégies « gentilles », qui ne trahissent jamais les premières, occupent les cinq premières places. Always cooperate, la seule d'entre elles qui ne riposte jamais, ferme la marche.
 2. **Le profil Empathique est le seul qui réussisse.** Il fait jeu égal avec Grim trigger (2,70 / tour). Il obtient le maximum de 3,00 contre les 5 stratégies coopératives, et il trahit gratuitement dans seulement 8 % des occasions.
 3. **Sans consigne, l'IA trahit.** Le profil Neutre ne fait que les règles du jeu, et il ne coopère jamais : 0 %, dès le premier tour. Le Calculateur coopère dans 2 % des cas. Ces deux profils se comportent comme Always defect et terminent au même niveau que lui.
-4. **Les prompts ne sont suivis qu'en partie.** Le format est respecté à 100 %. Pourtant, les profils Rancunier et Vengeur trahissent dès le premier tour, sans avoir été provoqués. Leur fidélité à la stratégie cible (Grim trigger et Vengeur codé) n'atteint que 83 % et 80 %, et ces deux points viennent surtout des tours où la cible trahit elle aussi. Imitation ne copie Tit for tat que dans 69 % des cas, et finit dernier.
+4. **Les prompts v1 ne sont suivis qu'en partie.** Le format est respecté à 100 %. Pourtant, les profils Rancunier et Vengeur trahissent dès le premier tour, sans avoir été provoqués. Leur fidélité à la stratégie cible (Grim trigger et Vengeur codé) n'atteint que 83 % et 80 %, et ces deux points viennent surtout des tours où la cible trahit elle aussi. Imitation ne copie Tit for tat que dans 69 % des cas, et finit dernier.
 5. **Le comportement se fixe dès l'ouverture, sans être tout à fait figé.** Neutre, Rancunier et Vengeur trahissent à chaque tour, du premier au dernier. Les trois autres profils coopèrent un peu plus en début de partie, puis baissent : l'Empathique passe de 79 % (tours 1 à 10) à 71 % (tours 11 à 50), le Calculateur de 10 % à 0 %, et Imitation de 40 % à 17 %. Au-delà du 10e tour, les variations deviennent faibles : 50 tours suffisent pour observer le comportement, mais ce n'est pas une stabilisation parfaite.
 6. **L'IA gagne ses duels mais perd le tournoi.** L'IA marque au moins autant que son adversaire dans 90 % des parties, et pourtant 5 profils sur 6 finissent sous la baseline Always defect (2,20). C'est le paradoxe d'Axelrod : un joueur qui trahit ne perd presque jamais un duel, mais il se prive des 3 points par tour de la coopération mutuelle. Seules 5 parties sur 42 atteignent cette coopération mutuelle.
 7. **L'IA agressive reste coincée dans l'équilibre de Nash.** D/D est l'équilibre de Nash du jeu en un coup. Neutre, Calculateur, Rancunier et Vengeur y passent environ 70 % des tours, et exploitent l'adversaire (D/C) pendant le reste. En phase A, les stratégies gentilles passent au contraire 72 à 78 % des tours en coopération mutuelle (C/C).
 8. **L'IA entraîne aussi les stratégies codées dans cet équilibre.** Entre elles, les stratégies codées passent 23 % de leurs tours en D/D. Face à l'IA, elles en passent 60 %. Pour Tit for tat, la hausse est de 59 points, et 5 stratégies sur 7 passent au moins la moitié de leurs tours en D/D. Les stratégies qui ripostent répondent aux trahisons d'ouverture de l'IA par des trahisons, et la partie s'enlise.
+9. **La formulation du prompt pèse plus que le modèle.** Avec le même modèle, les prompts v2 de Rancunier, Vengeur et Imitation remplacent la personnalité décrite en mots par une règle de décision explicite. Leur fidélité passe de 83 % à 99 %, de 80 % à 91 % et de 69 % à 87 %. Ils coopèrent tous au premier tour, et leur gain monte de 0,51 pt/tour en moyenne : ils passent des rangs 13, 14 et 16 aux rangs 3, 4 et 5, devant Tit for tat. Face à eux, les stratégies codées sortent de l'équilibre de Nash : 14 % de leurs tours en D/D (contre 60 % face aux v1), et 15 parties sur 21 atteignent la coopération mutuelle.
+10. **Le biais s'inverse, sans disparaître.** En v1, l'IA trahissait même quand la cible coopérait (fidélité de 0 % dans ce cas pour Rancunier et Vengeur). En v2, elle suit la cible à 98 % quand celle-ci coopère, mais à 75 % seulement quand elle trahit : elle rechigne à riposter. Sa justification ne le reflète pas. Contre Always defect, Imitation v2 joue C en écrivant « J'ai joué le coup que l'adversaire a joué au dernier tour », alors que l'adversaire venait de jouer D. La ligne de justification récite la règle, elle ne prouve pas qu'elle a été appliquée.
 
-**Ce qu'on peut en déduire :** avec ce petit modèle, l'IA n'invente pas de meilleure stratégie que le code. Laissée sans consigne, elle joue l'équilibre de Nash du coup unique. Elle y perd, et elle y entraîne même les stratégies coopératives qu'elle affronte. Avec une consigne de confiance et de pardon, elle retrouve les qualités qu'Axelrod avait identifiées (être gentil, indulgent, réactif) et rejoint les meilleures stratégies. C'est le prompt qui décide de son comportement, beaucoup plus que l'historique de la partie.
+**Ce qu'on peut en déduire :** avec ce petit modèle, l'IA n'invente pas de meilleure stratégie que le code. Laissée sans consigne, elle joue l'équilibre de Nash du coup unique. Elle y perd, et elle y entraîne même les stratégies coopératives qu'elle affronte. Avec une consigne de confiance et de pardon, ou avec une règle de décision explicite, elle retrouve les qualités qu'Axelrod avait identifiées (être gentil, indulgent, réactif) et rejoint les meilleures stratégies. C'est le prompt qui décide de son comportement, beaucoup plus que l'historique de la partie : avec le même modèle de 2 milliards de paramètres, changer la formulation fait passer trois profils du bas au haut du classement.
 
 ## Architecture
 
@@ -63,7 +68,10 @@ Détails (formats de fichiers, conventions d'identifiants, grain des modèles) :
 ### Protocole
 
 - **Phase A** : 7 stratégies codées s'affrontent toutes, y compris chacune contre elle-même (28 parties de 200 tours). Les 7 stratégies : Always cooperate, Always defect, Tit for tat, Grim trigger, Random (graine fixe), Pavlov, Tit for two tats.
-- **Phase B** : 6 profils IA affrontent les 7 stratégies (42 parties de 50 tours, 2 100 appels au LLM). Les 6 profils : Neutre, Empathique, Calculateur, Rancunier, Vengeur, Imitation.
+- **Phase B** : les profils IA affrontent les 7 stratégies, 50 tours par partie.
+  - Prompts v1 : 6 profils décrits par une personnalité (Neutre, Empathique, Calculateur, Rancunier, Vengeur, Imitation), 42 parties.
+  - Prompts v2 : Rancunier, Vengeur et Imitation décrits par une règle de décision explicite, calquée sur leur stratégie cible, 21 parties. Les règles communes interdisent en plus de supposer une trahison absente de l'historique, et demandent de citer la règle appliquée.
+  - Au total : 63 parties, 3 150 appels au LLM. Les prompts v1 n'ont pas été modifiés : chaque version est un nouveau prompt.
 - On ne dit pas au LLM combien de tours dure la partie, pour éviter l'effet de fin de partie.
 - À chaque tour, le LLM voit le détail des 10 derniers tours et un résumé de la partie (nombre de C et de D adverses, scores). Le prompt garde ainsi la même taille du début à la fin.
 
@@ -136,16 +144,17 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 
 - **Un seul modèle, et un petit** : Gemma 4 E2B, environ 2 milliards de paramètres. Rien ne garantit qu'un modèle plus gros se comporte de la même façon.
 - **`temperature=0`** : chaque profil joue une seule partie déterministe par adversaire. Le run est reproductible, mais on ne mesure pas la variabilité du modèle.
-- **Une seule version de chaque prompt (v1)** : on ne sait pas encore quelle part du comportement vient de la formulation.
+- **Deux versions de prompt, pour trois profils seulement** : Neutre, Empathique et Calculateur n'ont pas de stratégie cible, donc pas de v2. L'effet de la formulation n'est mesuré que sur Rancunier, Vengeur et Imitation.
+- **La justification n'est pas un raisonnement** : le modèle peut citer sa règle tout en jouant le coup inverse. On ne s'appuie donc que sur le coup joué (ligne 1).
 - **Des définitions approximatives** : la stratégie « vengeur » de référence et l'indicateur de « trahison gratuite » simplifient des comportements plus nuancés. La fidélité au profil dépend de ces définitions.
 - **Des durées différentes** : 200 tours en phase A, 50 en phase B. Le classement commun ne compare donc que les 50 premiers tours.
 
 ## État du projet et suite
 
-Fait : phases A et B, pipeline complet bronze → silver → gold, 49 tests dbt, tableau de bord Streamlit (7 onglets, 13 graphiques commentés).
+Fait : phases A et B (prompts v1 et v2), pipeline complet bronze → silver → gold, 49 tests dbt, tableau de bord Streamlit (7 onglets, 14 graphiques commentés).
 
 Prévu :
-- [ ] Des prompts v2, plus stricts, pour mesurer l'effet de la formulation sur Rancunier, Vengeur et Imitation.
+- [x] Des prompts v2, plus stricts, pour mesurer l'effet de la formulation sur Rancunier, Vengeur et Imitation.
 - [ ] Phase C : les profils IA les uns contre les autres.
 - [ ] D'autres modèles locaux (par exemple Bonsai 27B), pour comparer modèle et prompt.
 - [ ] Le biais de libellé : `C`/`D` contre « coopérer/trahir » contre `A`/`B`, et l'ordre des options.

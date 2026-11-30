@@ -34,6 +34,9 @@ BASELINE = "always_defect"
 # Palette sobre, validée (daltonisme, contraste) ; la couleur suit l'entité, jamais le rang
 COULEURS_PROFILS = {"neutre": "#2F64A8", "empathique": "#D0643F", "calculateur": "#1F9A80",
                     "rancunier": "#A8791A", "vengeur": "#8A63C0", "imitation": "#C9497A"}
+# Version 2 d'un profil : même teinte, plus foncée (validée contre la v1)
+COULEURS_V2 = {"rancunier": "#7E4800", "vengeur": "#5631A6", "imitation": "#8A2450"}
+COULEURS_VERSIONS = {"v1": "#9DB4CF", "v2": "#1F3A5F"}
 COULEURS_TYPE = {"Stratégie codée": "#2F64A8", "Profil IA": "#D0643F"}
 COULEURS_FAMILLE = {"Gentille": "#2F64A8", "Trahit en premier": "#D0643F"}
 COULEURS_ISSUES = {"C/C coopération mutuelle": "#1F3A5F", "C/D exploité": "#9DB4CF",
@@ -87,8 +90,13 @@ def liste(noms):
 
 
 def couleurs_prompts(prompt_ids):
-    """Couleur de chaque prompt = couleur de son profil."""
-    return {libelle(p): COULEURS_PROFILS[p.rpartition("_")[0]] for p in prompt_ids}
+    """Couleur de chaque prompt : teinte de son profil, plus foncée à partir de la v2."""
+    couleurs = {}
+    for p in prompt_ids:
+        profil, _, version = p.rpartition("_")
+        fonce = version != "v1" and profil in COULEURS_V2
+        couleurs[libelle(p)] = COULEURS_V2[profil] if fonce else COULEURS_PROFILS[profil]
+    return couleurs
 
 
 @st.cache_data
@@ -354,8 +362,65 @@ with onglets[1]:
               if max_fid < 0.9 else "Au moins un prompt reproduit fidèlement sa stratégie cible.",
               "marts.mart_prompt_evaluation", TXT_IA)
 
+    # Comparaison des versions : fidélité séparée selon le coup qu'aurait joué la cible
+    fid = requete(f"""
+        select prompt_id, profile, prompt_version, target_move,
+               avg(matches_target::int) as fidelity_rate, count(*) as n_moves
+        from intermediate.int_moves
+        where player_type = 'llm' and model = ? and target_move is not null
+          and prompt_id in ({marqueurs(prompts)})
+        group by all""", [modele, *prompts])
+    n_versions = ev.groupby("profile")["prompt_version"].nunique()
+    profils_multi = n_versions[n_versions > 1].index.tolist()
+    if profils_multi:
+        f2 = fid[fid["profile"].isin(profils_multi)].copy()
+        f2["Profil"] = f2["profile"].map(NOMS_PROFILS)
+        attendus = {"C": "Quand la cible coopère (C)", "D": "Quand la cible trahit (D)"}
+        f2["Coup attendu"] = f2["target_move"].map(attendus)
+        vs = sorted(f2["prompt_version"].unique())
+        fig = px.bar(f2, x="Profil", y="fidelity_rate", color="prompt_version", barmode="group",
+                     facet_col="Coup attendu", text_auto=".0%",
+                     category_orders={"Coup attendu": list(attendus.values()), "prompt_version": vs},
+                     color_discrete_map=COULEURS_VERSIONS,
+                     labels={"fidelity_rate": "Fidélité à la cible", "Profil": "", "prompt_version": "Version"})
+        fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
+        fig.update_traces(textposition="outside", cliponaxis=False, marker_line_color="white", marker_line_width=2)
+        fig.update_yaxes(tickformat=".0%", range=[0, 1.12])
+
+        v_old, v_new = vs[0], vs[-1]
+        par_version = ev[ev["profile"].isin(profils_multi)].set_index(["profile", "prompt_version"])
+        lignes = []
+        gains = []
+        for p in profils_multi:
+            a, b = par_version.loc[(p, v_old)], par_version.loc[(p, v_new)]
+            gains.append(b["avg_payoff_per_round"] - a["avg_payoff_per_round"])
+            lignes.append(f"{NOMS_PROFILS[p]} : fidélité {pct(a['fidelity_rate'])} → {pct(b['fidelity_rate'])}, "
+                          f"gain {nb(a['avg_payoff_per_round'])} → {nb(b['avg_payoff_per_round'])} pts/tour.")
+
+        def fid_ponderee(version, coup):
+            """Fidélité moyenne pondérée par le nombre de tours concernés."""
+            d = f2[(f2["prompt_version"] == version) & (f2["target_move"] == coup)]
+            return (d["fidelity_rate"] * d["n_moves"]).sum() / d["n_moves"].sum() if d["n_moves"].sum() else None
+
+        fc, fd = fid_ponderee(v_new, "C"), fid_ponderee(v_new, "D")
+        if fc is not None and fd is not None:
+            lignes.append(f"En {v_new}, fidélité de {pct(fc)} quand la cible coopère, mais de {pct(fd)} "
+                          "quand elle trahit.")
+        gain_moyen = sum(gains) / len(gains)
+        conclusion = (f"Même modèle, autre formulation : remplacer une personnalité décrite en mots par une règle "
+                      f"de décision explicite change le gain de {gain_moyen:+.2f} pt/tour en moyenne. ".replace(".", ",", 1)
+                      + ("Le modèle reste en revanche réticent à trahir, même quand la règle l'exige."
+                         if fc is not None and fd is not None and fd < fc - 0.1 else ""))
+        carte(f"{v_old} contre {v_new} : la formulation du prompt change-t-elle le comportement ?",
+              "Fidélité à la stratégie cible, séparée selon le coup qu'aurait joué la cible face au même "
+              f"historique. Profils présents dans plusieurs versions : {liste([NOMS_PROFILS[p] for p in profils_multi])}.",
+              styliser(fig, 380), lignes, conclusion,
+              "intermediate.int_moves + marts.mart_prompt_evaluation", TXT_IA,
+              f2[["Profil", "prompt_version", "target_move", "n_moves", "fidelity_rate"]])
+
     fig = px.scatter(ev, x="cooperation_rate", y="avg_payoff_per_round", color="Prompt", text="Prompt",
                      color_discrete_map=couleurs_prompts(ev["prompt_id"]),
+                     symbol="prompt_version", symbol_map={"v1": "circle", "v2": "diamond"},
                      labels={"cooperation_rate": "Taux de coopération", "avg_payoff_per_round": "Gain moyen par tour"})
     fig.update_traces(marker=dict(size=13, line=dict(color="white", width=2)), textposition="top center")
     fig.update_xaxes(tickformat=".0%", range=[-0.05, 1.05])
@@ -372,8 +437,9 @@ with onglets[1]:
            f"{pct(meilleur_profil['cooperation_rate'])} de coopération).",
            f"Temps de réponse médian : de {nb(ev['median_response_time'].min())} à "
            f"{nb(ev['median_response_time'].max())} s selon le prompt."],
-          "Chez l'IA comme chez les stratégies codées, c'est le prompt coopératif qui obtient le meilleur score ; "
-          "les prompts qui trahissent restent au niveau de la baseline.",
+          (f"Plus un prompt coopère, plus il marque (corrélation de {nb(ev['cooperation_rate'].corr(ev['avg_payoff_per_round']))}) : "
+           "chez l'IA comme chez les stratégies codées, la coopération paie, et les prompts qui trahissent "
+           "restent au niveau de la baseline.") if len(ev) > 2 else "Sélectionnez plus de prompts pour comparer.",
           "marts.mart_prompt_evaluation", TXT_IA,
           ev[["Prompt", "format_rate", "fidelity_rate", "avg_payoff_per_round", "cooperation_rate",
               "median_response_time"]])
@@ -465,6 +531,7 @@ with onglets[3]:
                       color_discrete_map=couleurs_prompts(dyn["player"].unique()),
                       labels={"round": "Tour", indic_dyn: nom_dyn})
         fig.update_traces(line_width=2)
+        fig.for_each_trace(lambda t: t.update(line_dash="dot") if not t.name.endswith("v1") else None)
         fig.add_scatter(x=ref["round"], y=ref[indic_dyn], name=f"Tit for tat ({contexte.split(' (')[0].lower()})",
                         mode="lines", line=dict(color=GRIS_REF, dash="dash", width=2))
         if indic_dyn == "cooperation_rate":
@@ -621,7 +688,7 @@ with onglets[5]:
            f"Coopération mutuelle : {pct(ia_iss['cc_rate'].max())} au mieux pour l'IA, "
            f"{pct(code_iss['cc_rate'].max())} au mieux pour les stratégies codées."],
           "Laissée à elle-même, l'IA joue la logique du coup unique et s'installe dans l'équilibre de Nash ; "
-          "seule une consigne coopérative l'en fait sortir.",
+          "une consigne coopérative ou une règle de décision explicite (prompts v2) l'en fait sortir.",
           "marts.mart_outcomes", f"{TXT_IA}, contexte des stratégies codées",
           iss.drop(columns=["outcome_key"]))
 
