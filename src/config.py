@@ -30,3 +30,5 @@ N_ROUNDS_LLM = 50
 BRONZE_DIR = ROOT_DIR / "bronze"
 CODED_MOVES_PATH = BRONZE_DIR / "coded_moves.csv"
 LLM_MOVES_PATH = BRONZE_DIR / "llm_moves.csv"
+SILVER_DIR = ROOT_DIR / "silver"
+SILVER_PATH = SILVER_DIR / "moves.parquet"
