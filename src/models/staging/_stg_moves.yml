@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: stg_moves
+    description: "Coups des joueurs, nettoyés. 1 ligne = 1 coup d'un joueur."
+    columns:
+      - name: move_id
+        description: "Clé unique : game_id_tour_position"
+        data_tests: [unique, not_null]
+      - name: game_id
+        data_tests: [not_null]
+      - name: round
+        data_tests: [not_null]
+      - name: player
+        data_tests: [not_null]
+      - name: phase
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["A", "B", "C"]
+      - name: position
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["a", "b"]
+      - name: player_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["strategy", "llm"]
+      - name: move
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["C", "D"]
+      - name: opponent_move
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["C", "D"]

@@ -1,0 +1,7 @@
+dilemme_prisonnier:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: gold/warehouse.duckdb
+      threads: 4

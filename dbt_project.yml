@@ -1,0 +1,21 @@
+name: dilemme_prisonnier
+version: "1.0.0"
+config-version: 2
+profile: dilemme_prisonnier
+
+model-paths: ["src/models"]
+macro-paths: ["src/macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  dilemme_prisonnier:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
