@@ -1,8 +1,17 @@
 """Moteur de partie : fait jouer deux joueurs pendant N tours."""
 
+import hashlib
 import random
+from datetime import datetime, timezone
 
 from config import PAYOFFS
+
+COLONNES_LLM = ["model", "prompt_id", "prompt_text", "history_shown",
+                "raw_output", "move_parsed", "justification", "response_time"]
+
+COLONNES_BRONZE = ["game_id", "phase", "round", "position", "player", "player_type",
+                   "opponent", "opponent_type", "move", "opponent_move",
+                   "payoff", "score", "played_at"] + COLONNES_LLM
 
 
 def _normaliser(sortie):
@@ -46,3 +55,34 @@ def jouer_partie(joueur_a, joueur_b, n_tours, graine):
         })
 
     return tours
+
+
+def calculer_game_id(phase, joueur_a, joueur_b, model=""):
+    """ID déterministe : 12 premiers caractères du MD5 de 'phase|a|b|model'."""
+    cle = f"{phase}|{joueur_a}|{joueur_b}|{model}"
+    return hashlib.md5(cle.encode("utf-8")).hexdigest()[:12]
+
+
+def tours_vers_lignes(tours, game_id, phase, noms, types):
+    """Transforme une partie en lignes bronze : 2 lignes par tour (une par joueur).
+
+    noms, types : dicts {"a": ..., "b": ...}
+    """
+    maintenant = datetime.now(timezone.utc).isoformat()
+    lignes = []
+    for t in tours:
+        for pos, adv in (("a", "b"), ("b", "a")):
+            extra = t[f"extra_{pos}"]
+            ligne = {
+                "game_id": game_id, "phase": phase, "round": t["round"], "position": pos,
+                "player": noms[pos], "player_type": types[pos],
+                "opponent": noms[adv], "opponent_type": types[adv],
+                "move": t[f"move_{pos}"], "opponent_move": t[f"move_{adv}"],
+                "payoff": t[f"payoff_{pos}"], "score": t[f"score_{pos}"],
+                "played_at": extra.get("played_at", maintenant),
+            }
+            # Colonnes LLM : remplies seulement si le joueur est un LLM
+            for col in COLONNES_LLM:
+                ligne[col] = extra.get(col, "")
+            lignes.append(ligne)
+    return lignes

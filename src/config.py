@@ -25,3 +25,8 @@ PAYOFFS = {
 # Nombre de tours par partie
 N_ROUNDS_CODED = 200
 N_ROUNDS_LLM = 50
+
+# Chemins des couches
+BRONZE_DIR = ROOT_DIR / "bronze"
+CODED_MOVES_PATH = BRONZE_DIR / "coded_moves.csv"
+LLM_MOVES_PATH = BRONZE_DIR / "llm_moves.csv"
