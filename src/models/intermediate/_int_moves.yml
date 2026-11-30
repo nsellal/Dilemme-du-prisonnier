@@ -8,6 +8,19 @@ models:
         data_tests: [unique, not_null]
       - name: cooperated
         data_tests: [not_null]
+      - name: outcome
+        description: "Issue du tour vue par ce joueur (son coup puis celui de l'adversaire)"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["CC", "CD", "DC", "DD"]
+      - name: is_mirror_move
+        description: "Vrai pour la position b d'une partie contre soi-même (à exclure pour ne compter la partie qu'une fois)"
+        data_tests: [not_null]
+      - name: opponent_payoff
+        description: "Gain de l'adversaire au même tour"
+        data_tests: [not_null]
       - name: n_rounds
         data_tests:
           - accepted_values:

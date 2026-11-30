@@ -2,8 +2,7 @@
 with moves as (
     select * from {{ ref('int_moves') }}
     where phase = 'A'
-      -- une partie contre soi-même ne compte qu'une fois
-      and not (player = opponent and position = 'b')
+      and not is_mirror_move
 )
 
 select

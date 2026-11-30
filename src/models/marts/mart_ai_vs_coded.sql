@@ -4,12 +4,11 @@ with moves as (
     select * from {{ ref('int_moves') }}
     where round <= 50
       and opponent_type = 'strategy'
-      -- une partie contre soi-même ne compte qu'une fois
-      and not (player = opponent and position = 'b')
+      and not is_mirror_move
 )
 
 select
-    player || '|' || opponent || '|' || coalesce(model, '') as comparison_key,
+    {{ make_key(['player', 'opponent', 'model']) }} as comparison_key,
     player,
     player_type,
     profile,

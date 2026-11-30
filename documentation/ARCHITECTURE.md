@@ -75,13 +75,13 @@ Contrôles bloquants : parties complètes, coups dans `{C, D}`, gains conformes 
 
 ## 6. Modèles dbt
 
-Commande : `dbt build --profiles-dir .` depuis la racine (51 PASS).
+Commande : `dbt build --profiles-dir .` depuis la racine (55 PASS).
 Source : `silver.moves` (lecture directe de `silver/moves.parquet`).
 
 | Couche | Modèle | Matérialisation | Grain | Rôle |
 |---|---|---|---|---|
 | staging | `stg_moves` | vue | 1 coup d'un joueur | Clé `move_id` (`game_id_tour_position`), `trim`, date lisible en heure de Paris |
-| intermediate | `int_moves` | table | 1 coup d'un joueur | Mémoire (`prev_*`), `cooperated`, `retaliated`, `forgave`, `unprovoked_defection`, `opponent_defect_rate_before`, `profile`, `prompt_version`, `opponent_prompt_version`, `target_move`, `matches_target` |
+| intermediate | `int_moves` | table | 1 coup d'un joueur | Mémoire (`prev_*`), `cooperated`, `outcome` (CC/CD/DC/DD), `opponent_payoff`, `is_mirror_move`, `retaliated`, `forgave`, `unprovoked_defection`, `opponent_defect_rate_before`, `profile`, `prompt_version`, `opponent_prompt_version`, `target_move`, `matches_target` |
 | marts | `mart_strategy_ranking` | table | 1 stratégie | Classement de la phase A |
 | marts | `mart_prompt_evaluation` | table | 1 prompt × 1 modèle | Évaluation des prompts : format, fidélité, score, comportements |
 | marts | `mart_profile_vs_strategy` | table | 1 profil × 1 adversaire | Heatmap de la phase B |
@@ -91,7 +91,9 @@ Source : `silver.moves` (lecture directe de `silver/moves.parquet`).
 
 Conventions :
 - `retaliated`, `forgave` et `unprovoked_defection` ne sont renseignés que si la situation s'est présentée (`null` sinon) : leur moyenne est un taux conditionnel.
-- Une partie d'une stratégie contre elle-même ne compte qu'une fois dans les marts (position `a` seulement).
+- Une partie d'une stratégie contre elle-même ne compte qu'une fois dans les marts (`where not is_mirror_move`).
+- Les marts ne contiennent que le calcul propre à leur question (filtre, `GROUP BY`, agrégats) : toute colonne réutilisable est calculée dans `int_moves`.
+- Clés des marts : macro `make_key([...])`, colonnes du grain jointes par `|`, une valeur nulle devenant une chaîne vide.
 - On compare des gains **par tour** (les parties durent 200 tours en phase A et 50 en phase B).
 - Taux entre 0 et 1, non arrondis (arrondi dans Streamlit).
 - Tests : `unique` / `not_null` sur chaque clé, `accepted_values` sur les colonnes catégorielles, macro `not_empty` sur chaque mart.
@@ -116,7 +118,7 @@ Conventions :
     │   ├── run_llm.py            phase B → bronze
     │   ├── bronze_to_silver.py   bronze → silver
     │   ├── app.py                application Streamlit
-    │   ├── macros/               generate_schema_name, test not_empty
+    │   ├── macros/               generate_schema_name, make_key, test not_empty
     │   └── models/
     │       ├── staging/          _sources.yml, stg_moves
     │       ├── intermediate/     int_moves

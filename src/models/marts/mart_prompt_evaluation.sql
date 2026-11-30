@@ -5,7 +5,7 @@ with moves as (
 )
 
 select
-    prompt_id || '|' || model as evaluation_key,
+    {{ make_key(['prompt_id', 'model']) }} as evaluation_key,
     prompt_id,
     profile,
     prompt_version,

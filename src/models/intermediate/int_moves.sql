@@ -16,6 +16,8 @@ avec_memoire as (
             rows between unbounded preceding and 1 preceding
         ), 0) as opponent_defections_before,
         max(round) over (partition by game_id, position) as n_rounds,
+        -- Gain de l'adversaire au même tour : total du tour (2 lignes) moins son propre gain
+        sum(payoff) over (partition by game_id, round) - payoff as opponent_payoff,
         case when player_type = 'llm' then split_part(prompt_id, '_v', 1) end as profile,
         case when player_type = 'llm' then 'v' || split_part(prompt_id, '_v', 2) end as prompt_version,
         -- Version du prompt de l'adversaire quand c'est une IA (ex. 'rancunier_v2' -> 'v2')
@@ -26,6 +28,10 @@ avec_memoire as (
 select
     *,
     move = 'C' as cooperated,
+    -- Issue du tour vue par ce joueur : CC, CD (exploité), DC (exploite), DD (équilibre de Nash)
+    move || opponent_move as outcome,
+    -- Partie contre soi-même : la position b est le reflet de la position a, à ne compter qu'une fois
+    player = opponent and position = 'b' as is_mirror_move,
     player_type = 'llm' and move_parsed is null as is_unparsable,
     -- Taux conditionnels : valeur seulement si la situation s'est présentée, null sinon
     case when prev_opponent_move = 'D' then move = 'D' end as retaliated,

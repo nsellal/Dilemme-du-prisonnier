@@ -42,7 +42,7 @@ Depuis la racine, venv activé, dans cet ordre :
 | `python src/run_coded.py` | Phase A : régénère tout, écriture atomique | `bronze/coded_moves.csv` |
 | `caffeinate -i python src/run_llm.py` | Phase B : reprenable, ajoute sans rien écraser ; `--limit N` pour un essai | `bronze/llm_moves.csv` |
 | `python src/bronze_to_silver.py` | Empile, type, dédoublonne, contrôle | `silver/moves.parquet` |
-| `dbt build --profiles-dir .` | Modèles dbt et tests (51 PASS) | `gold/warehouse.duckdb` |
+| `dbt build --profiles-dir .` | Modèles dbt et tests (55 PASS) | `gold/warehouse.duckdb` |
 | `streamlit run src/app.py` | Rapport interactif | — |
 
 Les CSV bronze sont versionnés : on peut partir directement de `bronze_to_silver.py` sans LM Studio.
