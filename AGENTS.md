@@ -57,7 +57,7 @@ Détails dans `documentation/ARCHITECTURE.md`. En résumé :
 - LLM : `temperature=0`, `reasoning_effort="none"`, réponse contrainte (ligne 1 = `C` ou `D`, ligne 2 = justification).
 - Prompts versionnés dans `src/prompts.py` : on ne modifie jamais un prompt existant, on en crée une nouvelle version.
 - Tout aléa passe par une graine fixe (`random.Random(<id>)`), pour que les runs soient reproductibles.
-- Scripts reprenables : écriture ligne par ligne, les lignes déjà présentes sont ignorées.
+- Scripts LLM reprenables : chaque partie est écrite une fois terminée (avec `flush()`), les parties déjà présentes sont ignorées.
 - Chemins construits depuis `Path(__file__)`, jamais de chemin absolu en dur.
 
 ## 6. Règles git

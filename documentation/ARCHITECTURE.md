@@ -35,7 +35,9 @@
 
 ## 4. Conventions
 
-- **Identifiants déterministes** : les 12 premiers caractères du MD5 d'une concaténation de champs séparés par `|` (sans espace). Formules exactes à préciser à l'étape 5.
+- **Identifiants déterministes** : les 12 premiers caractères du MD5 d'une concaténation de champs séparés par `|` (sans espace).
+  - `game_id` = MD5 de `phase|joueur_a|joueur_b|model`, tronqué à 12 caractères (`model` vide en phase A) ; calculé par `calculer_game_id()` dans `src/game.py`.
+  - `move_id` (staging) = `game_id_tour_position`, tour sur 3 chiffres (ex. `3f2a9c1b7d4e_007_a`).
 - **Horodatages** : UTC, ISO 8601 en bronze, timestamp Unix (secondes) en silver.
 - **Aléa** : `random.Random(<id déterministe>)`, pour que les runs soient reproductibles.
 - **Chemins** : construits depuis `Path(__file__)` dans `src/config.py`.
@@ -44,7 +46,7 @@
 
 ### Bronze : `bronze/coded_moves.csv` (phase A), `bronze/llm_moves.csv` (phase B) et `bronze/ai_vs_ai_moves.csv` (phase C)
 
-Mêmes colonnes dans les deux fichiers. Grain : 1 ligne = 1 coup d'un joueur (2 lignes par tour).
+Mêmes colonnes dans les trois fichiers. Grain : 1 ligne = 1 coup d'un joueur (2 lignes par tour).
 Clé unique : `(game_id, round, position)`.
 
 | Colonne | Contenu |
@@ -84,7 +86,7 @@ Source : `silver.moves` (lecture directe de `silver/moves.parquet`).
 | intermediate | `int_moves` | table | 1 coup d'un joueur | Mémoire (`prev_*`), `cooperated`, `outcome` (CC/CD/DC/DD), `opponent_payoff`, `is_mirror_move`, `retaliated`, `forgave`, `unprovoked_defection`, `opponent_defect_rate_before`, `profile`, `prompt_version`, `opponent_prompt_version`, `target_move`, `matches_target` |
 | marts | `mart_strategy_ranking` | table | 1 stratégie | Classement de la phase A |
 | marts | `mart_prompt_evaluation` | table | 1 prompt × 1 modèle | Évaluation des prompts face aux stratégies codées (phase B) : format, fidélité, score, comportements |
-| marts | `mart_profile_vs_strategy` | table | 1 profil × 1 adversaire | Heatmap de la phase B |
+| marts | `mart_profile_vs_strategy` | table | 1 prompt × 1 adversaire × 1 modèle | Heatmap de la phase B |
 | marts | `mart_round_dynamics` | table | 1 joueur × 1 tour | Évolution de la coopération au fil des tours |
 | marts | `mart_ai_vs_coded` | table | 1 joueur × 1 adversaire | IA contre stratégies codées sur les 50 premiers tours |
 | marts | `mart_outcomes` | table | 1 joueur × 1 phase × 1 version de prompt adverse | Répartition des issues C/C, C/D, D/C, D/D (équilibre de Nash) |

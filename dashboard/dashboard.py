@@ -89,6 +89,11 @@ def pct(x):
     return f"{x * 100:.0f} %"
 
 
+def ordinal(n):
+    """Rang abrégé : 1 -> '1er', 5 -> '5e'."""
+    return "1er" if n == 1 else f"{n}e"
+
+
 def liste(noms):
     """'A', 'A et B', 'A, B et C'."""
     noms = list(noms)
@@ -285,7 +290,7 @@ with onglets[0]:
           [f"{premier['Stratégie']} gagne avec {nb(premier['avg_payoff_per_round'])} pts/tour, "
            f"{nb(premier['avg_payoff_per_round'] - second['avg_payoff_per_round'])} devant {second['Stratégie']}.",
            f"Les {n_tete} premières places reviennent à des stratégies gentilles.",
-           f"Always defect, qui trahit toujours, n'est que {rang_ad}e ; {dernier['Stratégie']} ferme la marche "
+           f"Always defect, qui trahit toujours, n'est que {ordinal(rang_ad)} ; {dernier['Stratégie']} ferme la marche "
            f"({nb(dernier['avg_payoff_per_round'])})."],
           "Le résultat d'Axelrod est retrouvé : ne pas trahir en premier tout en sachant riposter est la "
           "combinaison gagnante." if n_tete >= 4 else
@@ -304,7 +309,7 @@ with onglets[0]:
           "Chaque point est une stratégie : taux de coopération (horizontal) et gain moyen par tour (vertical).",
           styliser(fig, 380),
           [f"Corrélation entre coopération et gain : {nb(corr)}.",
-           f"Always cooperate coopère à {pct(ac['cooperation_rate'])} mais n'est que {int(ac['ranking'])}e : "
+           f"Always cooperate coopère à {pct(ac['cooperation_rate'])} mais n'est que {ordinal(int(ac['ranking']))} : "
            "elle se fait exploiter par les stratégies qui trahissent.",
            f"Le vainqueur, {premier['Stratégie']}, coopère à {pct(premier['cooperation_rate'])}."],
           "Coopérer est rentable, mais pas sans condition : le gain maximal est atteint par les stratégies "

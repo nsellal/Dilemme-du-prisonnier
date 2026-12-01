@@ -92,11 +92,11 @@ Chaque prompt est évalué sur trois critères :
 | Architecture en médaillon | Les données brutes ne sont jamais modifiées, donc on peut toujours tout reconstruire depuis le bronze. |
 | OBT en silver | Le volume est faible et Parquet et DuckDB stockent en colonnes : la redondance se compresse bien. Les marts lisent une seule table, sans jointure. |
 | dbt + DuckDB | Transformations en SQL, versionnées et testées (`unique`, `not_null`, `accepted_values`, `not_empty`). Pas besoin de serveur. |
-| `temperature=0` et graines fixes | Un nouveau run donne les mêmes résultats. |
+| `temperature=0` et graines fixes | Un nouveau run donne presque les mêmes résultats (voir enseignement 12). |
 | Réponse contrainte (`C`/`D` sur la ligne 1) | On peut vérifier le coup sans interpréter du texte libre. La justification est enregistrée à part. |
 | `reasoning_effort="none"` | Sans ce réglage, Gemma 4 dépense ses tokens à réfléchir et renvoie une réponse vide. |
 | Prompts versionnés (`src/prompts.py`) | On ne modifie jamais un prompt existant. Chaque coup enregistre le `prompt_id` et le texte exact du prompt. |
-| Script LLM reprenable | Écriture ligne par ligne. Après une coupure, les parties déjà jouées sont sautées. |
+| Scripts LLM reprenables (`run_llm.py`, `run_ai_vs_ai.py`) | Chaque partie est écrite une fois terminée, avec `flush()`. Après une coupure, les parties déjà jouées sont sautées. |
 
 ## Organisation du dépôt
 
@@ -123,7 +123,7 @@ Chaque prompt est évalué sur trois critères :
     │   ├── run_llm.py            phase B → bronze
     │   ├── run_ai_vs_ai.py       phase C → bronze
     │   ├── bronze_to_silver.py   bronze → silver
-    │   ├── macros/               generate_schema_name, test not_empty
+    │   ├── macros/               generate_schema_name, make_key, test not_empty
     │   └── models/               staging, intermediate, marts (dbt)
     ├── dbt_project.yml
     ├── profiles.yml
@@ -156,10 +156,11 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 - **La justification n'est pas un raisonnement** : le modèle peut citer sa règle tout en jouant le coup inverse. On ne s'appuie donc que sur le coup joué (ligne 1).
 - **Des définitions approximatives** : la stratégie « vengeur » de référence et l'indicateur de « trahison gratuite » simplifient des comportements plus nuancés. La fidélité au profil dépend de ces définitions.
 - **Des durées différentes** : 200 tours en phase A, 50 en phases B et C. Le classement commun ne compare donc que les 50 premiers tours.
+- **Une graine liée au modèle** : la graine de Random est tirée du `game_id`, qui contient le nom du modèle. Avec un second modèle, Random jouerait une autre suite de coups, et les deux modèles ne seraient pas comparés face à exactement le même adversaire. Sans effet ici (un seul modèle) ; corriger le code imposerait de rejouer la phase B.
 
 ## État du projet et suite
 
-Fait : phases A, B (prompts v1 et v2) et C, pipeline complet bronze → silver → gold, 60 étapes dbt au vert (9 modèles, 51 tests), tableau de bord Streamlit (8 onglets, 16 graphiques commentés) et page « Ingénierie des données ».
+Fait : phases A, B (prompts v1 et v2) et C, pipeline complet bronze → silver → gold, 60 étapes dbt au vert (9 modèles, 51 tests), tableau de bord Streamlit (8 onglets, 17 graphiques commentés) et page « Ingénierie des données ».
 
 Prévu :
 - [x] Des prompts v2, plus stricts, pour mesurer l'effet de la formulation sur Rancunier, Vengeur et Imitation.

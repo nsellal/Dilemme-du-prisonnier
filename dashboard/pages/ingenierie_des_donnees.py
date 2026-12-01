@@ -72,17 +72,18 @@ st.markdown("Comment le jeu de données est produit, transformé et contrôlé, 
 st.header("1. Vue d'ensemble du flux")
 st.caption("Pipeline ETL en architecture médaillon : chaque couche a un rôle et une seule règle.")
 
-n_bronze = requete(f"select (select count(*) from read_csv_auto('{CODED_MOVES_PATH}')) "
-                   f"+ (select count(*) from read_csv_auto('{LLM_MOVES_PATH}')) "
-                   f"+ (select count(*) from read_csv_auto('{AI_VS_AI_MOVES_PATH}')) as n")["n"].iloc[0]
+# Fichiers bronze présents : comptés, pas écrits en dur
+fichiers_bronze = [p for p in (CODED_MOVES_PATH, LLM_MOVES_PATH, AI_VS_AI_MOVES_PATH) if p.exists()]
+n_bronze = sum(requete(f"select count(*) as n from read_csv_auto('{p}')")["n"].iloc[0] for p in fichiers_bronze)
 n_silver = requete(f"select count(*) as n from read_parquet('{SILVER_PATH}')")["n"].iloc[0]
 n_int = requete("select count(*) as n from intermediate.int_moves")["n"].iloc[0]
+n_marts = requete("select count(*) as n from information_schema.tables where table_schema = 'marts'")["n"].iloc[0]
 
 k = st.columns(4)
-k[0].metric("Bronze", f"{nb(n_bronze)} lignes", "3 CSV bruts", delta_color="off", border=True)
+k[0].metric("Bronze", f"{nb(n_bronze)} lignes", f"{len(fichiers_bronze)} CSV bruts", delta_color="off", border=True)
 k[1].metric("Silver", f"{nb(n_silver)} lignes", "1 OBT Parquet", delta_color="off", border=True)
 k[2].metric("Gold (intermediate)", f"{nb(n_int)} lignes", "int_moves", delta_color="off", border=True)
-k[3].metric("Gold (marts)", "7 tables", "une par question métier", delta_color="off", border=True)
+k[3].metric("Gold (marts)", f"{n_marts} tables", "une par question métier", delta_color="off", border=True)
 
 st.graphviz_chart("""
 digraph {
@@ -109,9 +110,9 @@ digraph {
 st.header("2. Architecture en médaillon")
 couches = pd.DataFrame([
     ["Bronze", "bronze/*.csv (versionnés)", "Coups tels que produits par les scripts de partie",
-     "Aucune transformation à l'écriture", "Python (csv), écriture ligne par ligne avec flush()"],
+     "Aucune transformation à l'écriture", "Python (csv), une partie écrite d'un bloc avec flush()"],
     ["Silver", "silver/moves.parquet", "OBT : 1 ligne = 1 coup d'un joueur, typée, dédoublonnée",
-     "Contrôles explicites (doublons, tours complets)", "pandas, Parquet"],
+     "Contrôles explicites (parties complètes, coups, gains, scores)", "pandas, Parquet"],
     ["Gold", "gold/warehouse.duckdb (non versionné)", "Vues staging, tables intermediate et marts",
      "Reconstruite à chaque dbt build", "dbt-core + dbt-duckdb, DuckDB"],
 ], columns=["Couche", "Emplacement", "Contenu", "Règle", "Briques"])
@@ -208,8 +209,9 @@ else:
                 border=True)
 st.markdown("Tests utilisés : `unique` et `not_null` sur chaque clé, `not_null` sur les colonnes clés, "
             "`accepted_values` sur les colonnes catégorielles, et un test maison `not_empty` (macro) "
-            "qui échoue si une table est vide. En amont, `bronze_to_silver.py` vérifie l'absence de doublons "
-            "et que chaque partie a bien tous ses tours.")
+            "qui échoue si une table est vide. En amont, `bronze_to_silver.py` retire les doublons, puis "
+            "vérifie que les phases sont connues, que chaque partie a tous ses tours, que les coups valent C ou D, "
+            "que les gains suivent la matrice et que les scores cumulés sont cohérents.")
 capture("dbt_build.png", "Sortie de dbt build dans le terminal : tout est vert")
 
 # ---------------------------------------------------------------------------
@@ -242,8 +244,9 @@ CHOIX = [
      "Tout aléa passe par une graine déterministe et les identifiants sont des MD5 tronqués de champs "
      "connus : relancer le pipeline donne les mêmes données."),
     ("Script reprenable",
-     "Le script des parties contre le LLM (run_llm.py) ignore les parties déjà présentes et écrit "
-     "ligne par ligne avec flush() : un run interrompu reprend où il s'était arrêté, sans rien écraser."),
+     "Les scripts des parties avec le LLM (run_llm.py, run_ai_vs_ai.py) ignorent les parties déjà présentes "
+     "et écrivent chaque partie une fois terminée, avec flush() : un run interrompu reprend où il s'était "
+     "arrêté, sans rien écraser ni laisser de partie incomplète."),
 ]
 for titre, pourquoi in CHOIX:
     with st.expander(titre):
