@@ -1,0 +1,12 @@
+version: 2
+
+models:
+  - name: mart_ai_vs_ai
+    description: "Profil IA x profil IA adverse (phase C). 1 ligne = 1 prompt vu face à 1 prompt adverse."
+    data_tests: [not_empty]
+    columns:
+      - name: matchup_key
+        description: "Clé unique : prompt_id|opponent|model"
+        data_tests: [unique, not_null]
+      - name: avg_payoff_per_round
+        data_tests: [not_null]

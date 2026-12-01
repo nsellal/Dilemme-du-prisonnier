@@ -2,6 +2,7 @@
 with moves as (
     select * from {{ ref('int_moves') }}
     where player_type = 'llm'
+      and phase = 'B'
 )
 
 select

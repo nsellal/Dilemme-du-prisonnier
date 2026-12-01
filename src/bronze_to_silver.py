@@ -2,8 +2,8 @@
 
 import pandas as pd
 
-from config import (CODED_MOVES_PATH, LLM_MOVES_PATH, N_ROUNDS_CODED, N_ROUNDS_LLM,
-                    PAYOFFS, SILVER_DIR, SILVER_PATH)
+from config import (AI_VS_AI_MOVES_PATH, CODED_MOVES_PATH, LLM_MOVES_PATH, N_ROUNDS_CODED,
+                    N_ROUNDS_LLM, PAYOFFS, SILVER_DIR, SILVER_PATH)
 
 CLE = ["game_id", "round", "position"]
 TOURS_PAR_PHASE = {"A": N_ROUNDS_CODED, "B": N_ROUNDS_LLM, "C": N_ROUNDS_LLM}
@@ -11,7 +11,7 @@ TOURS_PAR_PHASE = {"A": N_ROUNDS_CODED, "B": N_ROUNDS_LLM, "C": N_ROUNDS_LLM}
 
 def charger_bronze():
     # Tout est lu en texte : le typage est fait explicitement ensuite
-    fichiers = [p for p in (CODED_MOVES_PATH, LLM_MOVES_PATH) if p.exists()]
+    fichiers = [p for p in (CODED_MOVES_PATH, LLM_MOVES_PATH, AI_VS_AI_MOVES_PATH) if p.exists()]
     return pd.concat(
         [pd.read_csv(p, dtype=str, keep_default_na=False) for p in fichiers],
         ignore_index=True,
@@ -35,6 +35,10 @@ def nettoyer(df):
 
 def controler(df):
     erreurs = []
+
+    # 0. Phases connues
+    if not df["phase"].isin(list(TOURS_PAR_PHASE)).all():
+        erreurs.append("phase inconnue")
 
     # 1. Chaque partie a toutes ses lignes (n tours x 2 joueurs)
     parties = df.groupby("game_id").agg(phase=("phase", "first"), n=("round", "size"))
