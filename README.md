@@ -158,12 +158,10 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 - **Des durées différentes** : 200 tours en phase A, 50 en phases B et C. Le classement commun ne compare donc que les 50 premiers tours.
 - **Une graine liée au modèle** : la graine de Random est tirée du `game_id`, qui contient le nom du modèle. Avec un second modèle, Random jouerait une autre suite de coups, et les deux modèles ne seraient pas comparés face à exactement le même adversaire. Sans effet ici (un seul modèle) ; corriger le code imposerait de rejouer la phase B.
 
-## État du projet et suite
+## État du projet
 
-Fait : phases A, B (prompts v1 et v2) et C, pipeline complet bronze → silver → gold, 60 étapes dbt au vert (9 modèles, 51 tests), tableau de bord Streamlit (8 onglets, 17 graphiques commentés) et page « Ingénierie des données ».
+Le projet est terminé : phases A, B (prompts v1 et v2) et C, pipeline complet bronze → silver → gold, 60 étapes dbt au vert (9 modèles, 51 tests), tableau de bord Streamlit (8 onglets, 17 graphiques commentés) et page « Ingénierie des données ».
 
-Prévu :
-- [x] Des prompts v2, plus stricts, pour mesurer l'effet de la formulation sur Rancunier, Vengeur et Imitation.
-- [x] Phase C : les profils IA les uns contre les autres.
-- [ ] D'autres modèles locaux (par exemple Bonsai 27B), pour comparer modèle et prompt.
-- [ ] Le biais de libellé : `C`/`D` contre « coopérer/trahir » contre `A`/`B`, et l'ordre des options.
+Pistes non explorées :
+- D'autres modèles locaux (par exemple Bonsai 27B), pour séparer l'effet du modèle de celui du prompt.
+- Le biais de libellé : `C`/`D` contre « coopérer/trahir » contre `A`/`B`, et l'ordre des options.
