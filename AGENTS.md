@@ -20,6 +20,7 @@ Rejouer le tournoi d'Axelrod (1981) sur le dilemme du prisonnier itératif : des
 | 8 | dbt : marts + tests | fait |
 | 9 | Application Streamlit | fait |
 | 10 | README + synthèse des résultats | fait |
+| 11 | Phase C : IA contre IA (run, mart, onglet) | fait |
 
 ## 3. Environnement et installation
 
@@ -41,8 +42,9 @@ Depuis la racine, venv activé, dans cet ordre :
 | `python src/test_llm.py` | Vérifie que LM Studio répond (à lancer avant un run) | rien (affichage) |
 | `python src/run_coded.py` | Phase A : régénère tout, écriture atomique | `bronze/coded_moves.csv` |
 | `caffeinate -i python src/run_llm.py` | Phase B : reprenable, ajoute sans rien écraser ; `--limit N` pour un essai | `bronze/llm_moves.csv` |
+| `caffeinate -i python src/run_ai_vs_ai.py` | Phase C : IA contre IA, reprenable ; `--limit N` pour un essai | `bronze/ai_vs_ai_moves.csv` |
 | `python src/bronze_to_silver.py` | Empile, type, dédoublonne, contrôle | `silver/moves.parquet` |
-| `dbt build --profiles-dir .` | Modèles dbt et tests (55 PASS) | `gold/warehouse.duckdb` |
+| `dbt build --profiles-dir .` | Modèles dbt et tests (60 PASS) | `gold/warehouse.duckdb` |
 | `streamlit run dashboard/dashboard.py` | Rapport interactif (2 pages : analyse, ingénierie des données) | — |
 
 Les CSV bronze sont versionnés : on peut partir directement de `bronze_to_silver.py` sans LM Studio.

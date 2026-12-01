@@ -30,6 +30,7 @@ La commande se lance **depuis la racine** : Streamlit y trouve le thème
 | `marts.mart_round_dynamics` | comportement tour par tour |
 | `marts.mart_ai_vs_coded` | classement commun IA et stratégies codées |
 | `marts.mart_outcomes` | répartition des issues CC / CD / DC / DD |
+| `marts.mart_ai_vs_ai` | profils IA les uns contre les autres (phase C) |
 | `intermediate.int_moves` | nombre de coups et de parties, rejeu d'une partie |
 
 ## Barre latérale (filtres)
@@ -60,6 +61,7 @@ en dur), source et filtres appliqués.
 | Au fil des tours | Comment le comportement évolue-t-il au fil des tours ? | `mart_round_dynamics` |
 | IA contre code | L'IA fait-elle mieux que les stratégies codées ? | `mart_ai_vs_coded` |
 | Équilibre de Nash | Qui reste coincé dans l'équilibre de Nash ? | `mart_outcomes` |
+| IA contre IA | Comment les profils IA se comportent-ils entre eux ? | `mart_ai_vs_ai` |
 | Rejouer une partie | Que pense l'IA, tour par tour ? | `int_moves` |
 
 ## Ajouter un onglet

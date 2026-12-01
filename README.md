@@ -3,7 +3,7 @@
 ## La question posée
 
 En 1981, Robert Axelrod organise un tournoi de stratégies au dilemme du prisonnier itératif. C'est Tit for tat qui le gagne.
-Ce projet rejoue ce tournoi, puis y ajoute un LLM local (Gemma 4 E2B) à qui des prompts donnent une « personnalité ».
+Ce projet rejoue ce tournoi, puis y ajoute un LLM local (Gemma 4 E2B) à qui des prompts donnent une « personnalité », d'abord face aux stratégies codées, puis face à lui-même.
 **Question centrale : quel est l'impact de l'IA, et que peut-on en déduire par rapport aux stratégies codées ?**
 
 Règle du jeu : à chaque tour, les deux joueurs choisissent en même temps Coopérer (C) ou Trahir (D).
@@ -32,7 +32,7 @@ Classement commun : chaque joueur affronte les 7 stratégies codées. On compte 
 | 15 | Random | codée | 2,09 | 45 % |
 | 16 | Imitation v1 | IA | 2,05 | 24 % |
 
-Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2) :
+Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2 ; 11 et 12 : IA contre IA) :
 
 1. **Sur 200 tours, les stratégies codées retrouvent Axelrod.** Grim trigger (2,71 / tour) devance de peu Tit for tat (2,59). Les cinq stratégies « gentilles », qui ne trahissent jamais les premières, occupent les cinq premières places. Always cooperate, la seule d'entre elles qui ne riposte jamais, ferme la marche.
 2. **Le profil Empathique est le seul qui réussisse.** Il fait jeu égal avec Grim trigger (2,70 / tour). Il obtient le maximum de 3,00 contre les 5 stratégies coopératives, et il trahit gratuitement dans seulement 8 % des occasions.
@@ -44,8 +44,10 @@ Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2) :
 8. **L'IA entraîne aussi les stratégies codées dans cet équilibre.** Entre elles, les stratégies codées passent 23 % de leurs tours en D/D. Face à l'IA, elles en passent 60 %. Pour Tit for tat, la hausse est de 59 points, et 5 stratégies sur 7 passent au moins la moitié de leurs tours en D/D. Les stratégies qui ripostent répondent aux trahisons d'ouverture de l'IA par des trahisons, et la partie s'enlise.
 9. **La formulation du prompt pèse plus que le modèle.** Avec le même modèle, les prompts v2 de Rancunier, Vengeur et Imitation remplacent la personnalité décrite en mots par une règle de décision explicite. Leur fidélité passe de 83 % à 99 %, de 80 % à 91 % et de 69 % à 87 %. Ils coopèrent tous au premier tour, et leur gain monte de 0,51 pt/tour en moyenne : ils passent des rangs 13, 14 et 16 aux rangs 3, 4 et 5, devant Tit for tat. Face à eux, les stratégies codées sortent de l'équilibre de Nash : 14 % de leurs tours en D/D (contre 60 % face aux v1), et 15 parties sur 21 atteignent la coopération mutuelle.
 10. **Le biais s'inverse, sans disparaître.** En v1, l'IA trahissait même quand la cible coopérait (fidélité de 0 % dans ce cas pour Rancunier et Vengeur). En v2, elle suit la cible à 98 % quand celle-ci coopère, mais à 75 % seulement quand elle trahit : elle rechigne à riposter. Sa justification ne le reflète pas. Contre Always defect, Imitation v2 joue C en écrivant « J'ai joué le coup que l'adversaire a joué au dernier tour », alors que l'adversaire venait de jouer D. La ligne de justification récite la règle, elle ne prouve pas qu'elle a été appliquée.
+11. **Entre IA, la coopération ne naît pas en cours de partie : elle doit être proposée d'emblée.** En phase C, les 9 prompts s'affrontent tous (45 parties). Les 4 prompts qui réussissaient face au code (Empathique v1 et les trois v2) forment un bloc : entre eux, et contre leur propre double, ils coopèrent à chaque tour (3,00 pts/tour). Face aux 5 autres, la coopération mutuelle ne dépasse jamais 18 % des tours. Le classement des prompts reste presque celui de la phase B (corrélation des rangs de 0,92), mais le gain moyen chute de 2,37 à 1,58 pt/tour : 5 prompts sur 9 ne coopèrent même pas avec leur double. Le terrain IA est bien plus hostile que celui des stratégies codées, dont 5 sur 7 ne trahissent jamais en premier.
+12. **`temperature=0` ne rend pas le modèle parfaitement déterministe.** Dans la partie miroir Imitation v1 contre Imitation v1, les deux joueurs voient exactement le même historique au tour 4, et pourtant l'un joue D et l'autre C. Quand deux réponses sont presque à égalité, un infime écart de calcul suffit à faire basculer le choix. Les 8 autres parties miroir restent parfaitement symétriques.
 
-**Ce qu'on peut en déduire :** avec ce petit modèle, l'IA n'invente pas de meilleure stratégie que le code. Laissée sans consigne, elle joue l'équilibre de Nash du coup unique. Elle y perd, et elle y entraîne même les stratégies coopératives qu'elle affronte. Avec une consigne de confiance et de pardon, ou avec une règle de décision explicite, elle retrouve les qualités qu'Axelrod avait identifiées (être gentil, indulgent, réactif) et rejoint les meilleures stratégies. C'est le prompt qui décide de son comportement, beaucoup plus que l'historique de la partie : avec le même modèle de 2 milliards de paramètres, changer la formulation fait passer trois profils du bas au haut du classement.
+**Ce qu'on peut en déduire :** avec ce petit modèle, l'IA n'invente pas de meilleure stratégie que le code. Laissée sans consigne, elle joue l'équilibre de Nash du coup unique. Elle y perd, et elle y entraîne même les stratégies coopératives qu'elle affronte. Avec une consigne de confiance et de pardon, ou avec une règle de décision explicite, elle retrouve les qualités qu'Axelrod avait identifiées (être gentil, indulgent, réactif) et rejoint les meilleures stratégies. C'est le prompt qui décide de son comportement, beaucoup plus que l'historique de la partie : avec le même modèle de 2 milliards de paramètres, changer la formulation fait passer trois profils du bas au haut du classement. Entre deux IA, ce constat se renforce : deux prompts coopératifs coopèrent parfaitement, mais aucune coopération n'émerge dès qu'un des deux trahit d'entrée.
 
 ## Architecture
 
@@ -56,9 +58,9 @@ Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2) :
 
 | Couche | Contenu | Outil |
 |---|---|---|
-| Bronze | Coups bruts, 1 ligne = 1 coup d'un joueur, aucune transformation | Python (`run_coded.py`, `run_llm.py`) |
+| Bronze | Coups bruts, 1 ligne = 1 coup d'un joueur, aucune transformation | Python (`run_coded.py`, `run_llm.py`, `run_ai_vs_ai.py`) |
 | Silver | Une seule table (OBT) typée, dédoublonnée, contrôlée | Python + pandas → Parquet |
-| Gold | `staging` (vue) → `intermediate` (colonnes dérivées) → 6 marts, un par question métier | dbt + DuckDB (51 tests PASS) |
+| Gold | `staging` (vue) → `intermediate` (colonnes dérivées) → 7 marts, un par question métier | dbt + DuckDB (60 PASS : 9 modèles, 51 tests) |
 | Restitution | Tableau de bord : un onglet par mart, plus un onglet pour rejouer une partie avec les justifications de l'IA ; une page « Ingénierie des données » (flux, lineage dbt, qualité, choix d'architecture) | Streamlit + Plotly |
 
 Détails (formats de fichiers, conventions d'identifiants, grain des modèles) : [documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md).
@@ -72,6 +74,7 @@ Détails (formats de fichiers, conventions d'identifiants, grain des modèles) :
   - Prompts v1 : 6 profils décrits par une personnalité (Neutre, Empathique, Calculateur, Rancunier, Vengeur, Imitation), 42 parties.
   - Prompts v2 : Rancunier, Vengeur et Imitation décrits par une règle de décision explicite, calquée sur leur stratégie cible, 21 parties. Les règles communes interdisent en plus de supposer une trahison absente de l'historique, et demandent de citer la règle appliquée.
   - Au total : 63 parties, 3 150 appels au LLM. Les prompts v1 n'ont pas été modifiés : chaque version est un nouveau prompt.
+- **Phase C** : les 9 prompts (v1 et v2) s'affrontent tous, y compris chacun contre lui-même (45 parties de 50 tours, 4 500 appels au LLM).
 - On ne dit pas au LLM combien de tours dure la partie, pour éviter l'effet de fin de partie.
 - À chaque tour, le LLM voit le détail des 10 derniers tours et un résumé de la partie (nombre de C et de D adverses, scores). Le prompt garde ainsi la même taille du début à la fin.
 
@@ -101,7 +104,7 @@ Chaque prompt est évalué sur trois critères :
     ├── README.md
     ├── AGENTS.md                 guide de travail (agents IA, règles git)
     ├── documentation/ARCHITECTURE.md
-    ├── bronze/                   coded_moves.csv, llm_moves.csv (versionnés)
+    ├── bronze/                   coded_moves.csv, llm_moves.csv, ai_vs_ai_moves.csv (versionnés)
     ├── silver/moves.parquet      OBT
     ├── gold/                     warehouse.duckdb (généré, non versionné)
     ├── dashboard/
@@ -118,6 +121,7 @@ Chaque prompt est évalué sur trois critères :
     │   ├── test_llm.py           vérifie que LM Studio répond
     │   ├── run_coded.py          phase A → bronze
     │   ├── run_llm.py            phase B → bronze
+    │   ├── run_ai_vs_ai.py       phase C → bronze
     │   ├── bronze_to_silver.py   bronze → silver
     │   ├── macros/               generate_schema_name, test not_empty
     │   └── models/               staging, intermediate, marts (dbt)
@@ -128,7 +132,7 @@ Chaque prompt est évalué sur trois critères :
 
 ## Installation et exécution
 
-Prérequis : Python 3.14 et LM Studio, avec le modèle `google/gemma-4-e2b` chargé et le serveur démarré (onglet Developer, puis Start Server). LM Studio n'est nécessaire que pour rejouer la phase B. Les données bronze sont versionnées, donc on peut partir directement de l'étape 4.
+Prérequis : Python 3.14 et LM Studio, avec le modèle `google/gemma-4-e2b` chargé et le serveur démarré (onglet Developer, puis Start Server). LM Studio n'est nécessaire que pour rejouer les phases B et C. Les données bronze sont versionnées, donc on peut partir directement de l'étape 4.
 
 Toutes les commandes se lancent depuis la racine du dépôt.
 
@@ -139,7 +143,7 @@ Toutes les commandes se lancent depuis la racine du dépôt.
        pip install -r requirements.txt
 
 2. (Optionnel) Vérifier que le LLM répond : `python src/test_llm.py`
-3. (Optionnel) Régénérer le bronze : `python src/run_coded.py`, puis `caffeinate -i python src/run_llm.py`. On peut ajouter `--limit 2` pour un essai rapide.
+3. (Optionnel) Régénérer le bronze : `python src/run_coded.py`, puis `caffeinate -i python src/run_llm.py` et `caffeinate -i python src/run_ai_vs_ai.py`. On peut ajouter `--limit 2` pour un essai rapide.
 4. Construire le silver : `python src/bronze_to_silver.py`
 5. Construire le gold et lancer les tests : `dbt build --profiles-dir .`
 6. Ouvrir le rapport : `streamlit run dashboard/dashboard.py`
@@ -147,18 +151,18 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 ## Limites
 
 - **Un seul modèle, et un petit** : Gemma 4 E2B, environ 2 milliards de paramètres. Rien ne garantit qu'un modèle plus gros se comporte de la même façon.
-- **`temperature=0`** : chaque profil joue une seule partie déterministe par adversaire. Le run est reproductible, mais on ne mesure pas la variabilité du modèle.
+- **`temperature=0`** : chaque profil joue une seule partie déterministe par adversaire. Le run est presque reproductible, mais pas parfaitement (enseignement 12), et on ne mesure pas la variabilité du modèle.
 - **Deux versions de prompt, pour trois profils seulement** : Neutre, Empathique et Calculateur n'ont pas de stratégie cible, donc pas de v2. L'effet de la formulation n'est mesuré que sur Rancunier, Vengeur et Imitation.
 - **La justification n'est pas un raisonnement** : le modèle peut citer sa règle tout en jouant le coup inverse. On ne s'appuie donc que sur le coup joué (ligne 1).
 - **Des définitions approximatives** : la stratégie « vengeur » de référence et l'indicateur de « trahison gratuite » simplifient des comportements plus nuancés. La fidélité au profil dépend de ces définitions.
-- **Des durées différentes** : 200 tours en phase A, 50 en phase B. Le classement commun ne compare donc que les 50 premiers tours.
+- **Des durées différentes** : 200 tours en phase A, 50 en phases B et C. Le classement commun ne compare donc que les 50 premiers tours.
 
 ## État du projet et suite
 
-Fait : phases A et B (prompts v1 et v2), pipeline complet bronze → silver → gold, 55 étapes dbt au vert (8 modèles, 47 tests), tableau de bord Streamlit (7 onglets, 14 graphiques commentés) et page « Ingénierie des données ».
+Fait : phases A, B (prompts v1 et v2) et C, pipeline complet bronze → silver → gold, 60 étapes dbt au vert (9 modèles, 51 tests), tableau de bord Streamlit (8 onglets, 16 graphiques commentés) et page « Ingénierie des données ».
 
 Prévu :
 - [x] Des prompts v2, plus stricts, pour mesurer l'effet de la formulation sur Rancunier, Vengeur et Imitation.
-- [ ] Phase C : les profils IA les uns contre les autres.
+- [x] Phase C : les profils IA les uns contre les autres.
 - [ ] D'autres modèles locaux (par exemple Bonsai 27B), pour comparer modèle et prompt.
 - [ ] Le biais de libellé : `C`/`D` contre « coopérer/trahir » contre `A`/`B`, et l'ordre des options.
