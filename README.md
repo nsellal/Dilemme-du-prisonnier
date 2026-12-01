@@ -13,7 +13,7 @@ Gains : C/C → 3/3 ; D/C → 5/0 ; C/D → 0/5 ; D/D → 1/1.
 
 Classement commun : chaque joueur affronte les 7 stratégies codées. On compte le gain moyen par tour sur les 50 premiers tours, pour que les stratégies et l'IA soient comparées sur la même durée. Les prompts v1 décrivent une personnalité en mots ; les prompts v2 donnent une règle de décision explicite (voir Méthodologie).
 
-| Rang | Joueur | Type | Gain moyen / tour | Taux de coopération |
+| Rang | Joueur | Type | Gain / tour (50 premiers tours) | Taux de coopération |
 |---|---|---|---|---|
 | 1 | Empathique v1 | IA | 2,70 | 73 % |
 | 2 | Grim trigger | codée | 2,70 | 73 % |
@@ -34,7 +34,7 @@ Classement commun : chaque joueur affronte les 7 stratégies codées. On compte 
 
 Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2 ; 11 et 12 : IA contre IA) :
 
-1. **Sur 200 tours, les stratégies codées retrouvent Axelrod.** Grim trigger (2,71 / tour) devance de peu Tit for tat (2,59). Les cinq stratégies « gentilles », qui ne trahissent jamais les premières, occupent les cinq premières places. Always cooperate, la seule d'entre elles qui ne riposte jamais, ferme la marche.
+1. **Sur les 200 tours de la phase A, les stratégies codées retrouvent Axelrod.** Grim trigger (2,71 / tour) devance de peu Tit for tat (2,59). Les cinq stratégies « gentilles », qui ne trahissent jamais les premières, occupent les cinq premières places. Always cooperate, la seule d'entre elles qui ne riposte jamais, est la dernière de ces cinq. Ramenés aux 50 premiers tours du tableau, les chiffres bougent à peine (2,70 et 2,57) : seules Pavlov et Tit for two tats échangent leurs places.
 2. **Le profil Empathique est le seul qui réussisse.** Il fait jeu égal avec Grim trigger (2,70 / tour). Il obtient le maximum de 3,00 contre les 5 stratégies coopératives, et il trahit gratuitement dans seulement 8 % des occasions.
 3. **Sans consigne, l'IA trahit.** Le profil Neutre ne fait que les règles du jeu, et il ne coopère jamais : 0 %, dès le premier tour. Le Calculateur coopère dans 2 % des cas. Ces deux profils se comportent comme Always defect et terminent au même niveau que lui.
 4. **Les prompts v1 ne sont suivis qu'en partie.** Le format est respecté à 100 %. Pourtant, les profils Rancunier et Vengeur trahissent dès le premier tour, sans avoir été provoqués. Leur fidélité à la stratégie cible (Grim trigger et Vengeur codé) n'atteint que 83 % et 80 %, et ces deux points viennent surtout des tours où la cible trahit elle aussi. Imitation ne copie Tit for tat que dans 69 % des cas, et finit dernier.
