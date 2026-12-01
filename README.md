@@ -59,7 +59,7 @@ Enseignements (1 à 8 : prompts v1 ; 9 et 10 : effet des prompts v2) :
 | Bronze | Coups bruts, 1 ligne = 1 coup d'un joueur, aucune transformation | Python (`run_coded.py`, `run_llm.py`) |
 | Silver | Une seule table (OBT) typée, dédoublonnée, contrôlée | Python + pandas → Parquet |
 | Gold | `staging` (vue) → `intermediate` (colonnes dérivées) → 6 marts, un par question métier | dbt + DuckDB (51 tests PASS) |
-| Restitution | Tableau de bord : un onglet par mart, plus un onglet pour rejouer une partie avec les justifications de l'IA | Streamlit + Plotly |
+| Restitution | Tableau de bord : un onglet par mart, plus un onglet pour rejouer une partie avec les justifications de l'IA ; une page « Ingénierie des données » (flux, lineage dbt, qualité, choix d'architecture) | Streamlit + Plotly |
 
 Détails (formats de fichiers, conventions d'identifiants, grain des modèles) : [documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md).
 
@@ -105,7 +105,9 @@ Chaque prompt est évalué sur trois critères :
     ├── silver/moves.parquet      OBT
     ├── gold/                     warehouse.duckdb (généré, non versionné)
     ├── dashboard/
-    │   ├── dashboard.py          application Streamlit
+    │   ├── dashboard.py          application Streamlit (page principale)
+    │   ├── pages/                ingenierie_des_donnees.py (pipeline, lineage, choix)
+    │   ├── images/               captures d'écran affichées par la page
     │   └── DASHBOARD.md          documentation du tableau de bord
     ├── src/
     │   ├── config.py             chemins, matrice des gains, configuration du LLM
@@ -153,7 +155,7 @@ Toutes les commandes se lancent depuis la racine du dépôt.
 
 ## État du projet et suite
 
-Fait : phases A et B (prompts v1 et v2), pipeline complet bronze → silver → gold, 51 tests dbt, tableau de bord Streamlit (7 onglets, 14 graphiques commentés).
+Fait : phases A et B (prompts v1 et v2), pipeline complet bronze → silver → gold, 55 étapes dbt au vert (8 modèles, 47 tests), tableau de bord Streamlit (7 onglets, 14 graphiques commentés) et page « Ingénierie des données ».
 
 Prévu :
 - [x] Des prompts v2, plus stricts, pour mesurer l'effet de la formulation sur Rancunier, Vengeur et Imitation.

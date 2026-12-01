@@ -69,6 +69,37 @@ en dur), source et filtres appliqués.
 3. Ajouter le nom de l'onglet dans `st.tabs([...])`, puis un bloc `with onglets[i]:`
    qui appelle `en_tete(...)` et une ou plusieurs `carte(...)`.
 
+## Page « Ingénierie des données »
+
+Fichier : `dashboard/pages/ingenierie_des_donnees.py`. Streamlit transforme chaque
+fichier du dossier `pages/` en page, accessible dans la barre latérale : la commande
+de lancement ne change pas.
+
+| Section | Contenu | Source des chiffres |
+|---|---|---|
+| 1. Vue d'ensemble du flux | lignes par couche, schéma du pipeline | CSV bronze, Parquet silver, `int_moves` |
+| 2. Architecture en médaillon | rôle, règle et briques de chaque couche | texte + captures |
+| 3. Lineage dbt | graphe source → staging → intermediate → marts | `target/manifest.json` |
+| 4. Les marts | question, grain et nombre de lignes de chaque mart | manifest + base gold |
+| 5. Qualité des données | étapes et tests du dernier `dbt build` | `target/run_results.json` |
+| 6. Choix d'architecture | chaque choix et sa justification | texte |
+
+Le lineage et les tests sont lus dans `target/`, écrit par dbt (non versionné) :
+lancer `dbt build --profiles-dir .` avant d'ouvrir la page.
+
+### Captures d'écran
+
+Dans `dashboard/images/` (versionnées). Une capture absente est remplacée par un
+encadré indiquant le fichier attendu.
+
+| Fichier | Contenu |
+|---|---|
+| `arborescence.png` | explorateur VS Code (affichée sur 300 px de large) |
+| `bronze_csv.png` | premières lignes de `bronze/llm_moves.csv` |
+| `mart_sql.png` | le SQL d'un mart |
+| `mart_yml.png` | le YAML (description + tests) d'un mart |
+| `dbt_build.png` | fin de la sortie de `dbt build` |
+
 ## Conventions
 
 - Taux stockés entre 0 et 1 dans les marts, arrondis seulement à l'affichage.

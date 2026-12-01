@@ -108,7 +108,9 @@ Conventions :
     ├── silver/moves.parquet      OBT
     ├── gold/                     warehouse.duckdb (généré, non versionné)
     ├── dashboard/
-    │   ├── dashboard.py          application Streamlit
+    │   ├── dashboard.py          application Streamlit (page principale)
+    │   ├── pages/                ingenierie_des_donnees.py (pipeline, lineage, choix)
+    │   ├── images/               captures d'écran affichées par la page
     │   └── DASHBOARD.md          documentation du tableau de bord
     ├── src/
     │   ├── config.py             chemins, matrice des gains, configuration du LLM
