@@ -4,18 +4,11 @@ import argparse
 import csv
 
 from config import BRONZE_DIR, LLM_MODEL, LLM_MOVES_PATH, N_ROUNDS_LLM
-from game import COLONNES_BRONZE, calculer_game_id, jouer_partie, tours_vers_lignes
+from game import (COLONNES_BRONZE, calculer_game_id, jouer_partie,
+                  parties_deja_jouees, tours_vers_lignes)
 from llm_player import creer_joueur_llm
 from prompts import PROMPTS
 from strategies import STRATEGIES
-
-
-def parties_deja_jouees():
-    """game_id déjà présents dans le fichier de sortie (pour reprendre un run)."""
-    if not LLM_MOVES_PATH.exists():
-        return set()
-    with open(LLM_MOVES_PATH, newline="", encoding="utf-8") as f:
-        return {ligne["game_id"] for ligne in csv.DictReader(f)}
 
 
 def main():
@@ -26,7 +19,7 @@ def main():
     # Toutes les parties prévues pour ce modèle : (game_id, prompt_id, stratégie)
     prevues = [(calculer_game_id("B", p, s, LLM_MODEL), p, s)
                for p in PROMPTS for s in STRATEGIES]
-    deja = parties_deja_jouees()
+    deja = parties_deja_jouees(LLM_MOVES_PATH)
     a_jouer = [partie for partie in prevues if partie[0] not in deja]
     print(f"{len(prevues) - len(a_jouer)} parties déjà jouées, {len(a_jouer)} restantes")
     if args.limit:
@@ -59,7 +52,7 @@ def main():
                   f"format {format_ok:.0%} | {temps:.2f} s/appel")
 
     # Contrôle final contre le total attendu
-    faites = sum(gid in parties_deja_jouees() for gid, _, _ in prevues)
+    faites = len(parties_deja_jouees(LLM_MOVES_PATH) & {gid for gid, _, _ in prevues})
     print(f"Total : {faites}/{len(prevues)} parties pour {LLM_MODEL}")
 
 

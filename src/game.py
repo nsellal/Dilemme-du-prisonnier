@@ -1,5 +1,6 @@
 """Moteur de partie : fait jouer deux joueurs pendant N tours."""
 
+import csv
 import hashlib
 import random
 from datetime import datetime, timezone
@@ -61,6 +62,14 @@ def calculer_game_id(phase, joueur_a, joueur_b, model=""):
     """ID déterministe : 12 premiers caractères du MD5 de 'phase|a|b|model'."""
     cle = f"{phase}|{joueur_a}|{joueur_b}|{model}"
     return hashlib.md5(cle.encode("utf-8")).hexdigest()[:12]
+
+
+def parties_deja_jouees(chemin):
+    """game_id déjà présents dans un fichier bronze (pour reprendre un run)."""
+    if not chemin.exists():
+        return set()
+    with open(chemin, newline="", encoding="utf-8") as f:
+        return {ligne["game_id"] for ligne in csv.DictReader(f)}
 
 
 def tours_vers_lignes(tours, game_id, phase, noms, types):
