@@ -16,7 +16,8 @@ import streamlit as st
 
 # Le script est dans dashboard/pages/ : on remonte de deux niveaux pour trouver src/
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from config import CODED_MOVES_PATH, LLM_MOVES_PATH, ROOT_DIR, SILVER_PATH, WAREHOUSE_PATH
+from config import (AI_VS_AI_MOVES_PATH, CODED_MOVES_PATH, LLM_MOVES_PATH, ROOT_DIR, SILVER_PATH,
+                    WAREHOUSE_PATH)
 
 st.set_page_config(page_title="Ingénierie des données", layout="wide")
 
@@ -72,15 +73,16 @@ st.header("1. Vue d'ensemble du flux")
 st.caption("Pipeline ETL en architecture médaillon : chaque couche a un rôle et une seule règle.")
 
 n_bronze = requete(f"select (select count(*) from read_csv_auto('{CODED_MOVES_PATH}')) "
-                   f"+ (select count(*) from read_csv_auto('{LLM_MOVES_PATH}')) as n")["n"].iloc[0]
+                   f"+ (select count(*) from read_csv_auto('{LLM_MOVES_PATH}')) "
+                   f"+ (select count(*) from read_csv_auto('{AI_VS_AI_MOVES_PATH}')) as n")["n"].iloc[0]
 n_silver = requete(f"select count(*) as n from read_parquet('{SILVER_PATH}')")["n"].iloc[0]
 n_int = requete("select count(*) as n from intermediate.int_moves")["n"].iloc[0]
 
 k = st.columns(4)
-k[0].metric("Bronze", f"{nb(n_bronze)} lignes", "2 CSV bruts", delta_color="off", border=True)
+k[0].metric("Bronze", f"{nb(n_bronze)} lignes", "3 CSV bruts", delta_color="off", border=True)
 k[1].metric("Silver", f"{nb(n_silver)} lignes", "1 OBT Parquet", delta_color="off", border=True)
 k[2].metric("Gold (intermediate)", f"{nb(n_int)} lignes", "int_moves", delta_color="off", border=True)
-k[3].metric("Gold (marts)", "6 tables", "une par question métier", delta_color="off", border=True)
+k[3].metric("Gold (marts)", "7 tables", "une par question métier", delta_color="off", border=True)
 
 st.graphviz_chart("""
 digraph {
@@ -94,7 +96,7 @@ digraph {
   gold   [label="GOLD\\ngold/warehouse.duckdb\\nstaging → intermediate → marts", fillcolor="#C3D0E0"];
   dash   [label="DASHBOARD\\nStreamlit + Plotly", fillcolor="#FFFFFF"];
   strat -> bronze [label="run_coded.py"];
-  llm   -> bronze [label="run_llm.py"];
+  llm   -> bronze [label="run_llm.py\\nrun_ai_vs_ai.py"];
   bronze -> silver [label="bronze_to_silver.py\\n(pandas)"];
   silver -> gold   [label="dbt build\\n(dbt-duckdb)"];
   gold   -> dash   [label="lecture seule"];
@@ -166,6 +168,7 @@ QUESTIONS = {
     "mart_round_dynamics": "Comment le comportement évolue-t-il au fil des tours ?",
     "mart_ai_vs_coded": "L'IA fait-elle mieux que les stratégies codées ?",
     "mart_outcomes": "Qui reste coincé dans l'équilibre de Nash ?",
+    "mart_ai_vs_ai": "Comment les profils IA se comportent-ils entre eux ?",
 }
 if manifest is not None:
     marts = []

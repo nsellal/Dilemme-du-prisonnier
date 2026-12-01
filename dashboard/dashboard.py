@@ -161,6 +161,7 @@ pvs_tous = requete("select * from marts.mart_profile_vs_strategy")
 dyn_tous = requete("select * from marts.mart_round_dynamics")
 comp_tous = requete("select * from marts.mart_ai_vs_coded")
 issues_tous = requete("select * from marts.mart_outcomes")
+ai_vs_ai = requete("select * from marts.mart_ai_vs_ai")
 
 # ---------------------------------------------------------------------------
 # Barre latérale : filtres
@@ -229,7 +230,7 @@ TXT_ADV = f"adversaires ({len(adversaires)})"
 st.title("Dilemme du prisonnier : stratégies codées contre IA")
 st.markdown("Quel est l'impact de l'IA, et que peut-on en déduire par rapport aux stratégies codées ?")
 st.caption(f"Tournoi façon Axelrod (1981) · 7 stratégies codées (200 tours) · 6 profils IA ({modele}, "
-           "50 tours) · gains C/C = 3, D/C = 5, C/D = 0, D/D = 1.")
+           "50 tours) face au code puis entre eux · gains C/C = 3, D/C = 5, C/D = 0, D/D = 1.")
 
 n_parties = requete("select count(distinct game_id) as n from intermediate.int_moves "
                     "where phase = 'A' or model = ?", [modele])["n"].iloc[0]
@@ -251,7 +252,8 @@ k[4].metric("Meilleur profil IA", meilleur_profil["Prompt"],
             border=True)
 
 onglets = st.tabs(["Tournoi des stratégies", "Évaluation des prompts", "Profil × adversaire",
-                   "Au fil des tours", "IA contre code", "Équilibre de Nash", "Rejouer une partie"])
+                   "Au fil des tours", "IA contre code", "Équilibre de Nash", "IA contre IA",
+                   "Rejouer une partie"])
 
 # ---------------------------------------------------------------------------
 # Onglet 1 : mart_strategy_ranking
@@ -317,7 +319,7 @@ with onglets[1]:
             "Évaluation des prompts sur trois critères : format de réponse respecté, fidélité à une stratégie "
             "cible, comportement observé (riposte, pardon, trahison sans provocation) et score obtenu.")
     premier_coup = requete(f"select prompt_id, avg(cooperated::int) as first_coop_rate "
-                           f"from intermediate.int_moves where player_type = 'llm' and round = 1 "
+                           f"from intermediate.int_moves where player_type = 'llm' and phase = 'B' and round = 1 "
                            f"and model = ? and prompt_id in ({marqueurs(prompts)}) group by prompt_id",
                            [modele, *prompts])
     ev = evaluation_f.merge(premier_coup, on="prompt_id", how="left", validate="one_to_one")
@@ -373,7 +375,7 @@ with onglets[1]:
         select prompt_id, profile, prompt_version, target_move,
                avg(matches_target::int) as fidelity_rate, count(*) as n_moves
         from intermediate.int_moves
-        where player_type = 'llm' and model = ? and target_move is not null
+        where player_type = 'llm' and phase = 'B' and model = ? and target_move is not null
           and prompt_id in ({marqueurs(prompts)})
         group by all""", [modele, *prompts])
     n_versions = ev.groupby("profile")["prompt_version"].nunique()
@@ -526,7 +528,7 @@ with onglets[3]:
             "le filtre adversaires ne s'y applique pas). Référence en pointillés : Tit for tat.")
     nom_dyn = INDICATEURS_DYN[indic_dyn]
     dyn = dyn_tous[(dyn_tous["player"].isin(prompts)) & (dyn_tous["model"] == modele)
-                   & dyn_tous["round"].between(*tours)].copy()
+                   & (dyn_tous["phase"] == "B") & dyn_tous["round"].between(*tours)].copy()
     ref = dyn_tous[(dyn_tous["player"] == "tit_for_tat") & (dyn_tous["phase"] == phase_code)
                    & dyn_tous["round"].between(*tours)]
     if dyn.empty:
@@ -687,7 +689,8 @@ with onglets[5]:
     code_iss = issues_tous[(issues_tous["player_type"] == "strategy") & (issues_tous["phase"] == phase_code)
                            & ((issues_tous["phase"] == "A") | issues_tous["opponent_prompt_version"].isin(versions))]
     code_iss = agreger_issues(code_iss)
-    ia_iss = issues_tous[(issues_tous["model"] == modele) & issues_tous["player"].isin(prompts)]
+    ia_iss = issues_tous[(issues_tous["model"] == modele) & issues_tous["player"].isin(prompts)
+                         & (issues_tous["phase"] == "B")]
     iss = pd.concat([code_iss, ia_iss[["player", "player_type", *taux, "n_moves"]]], ignore_index=True)
     iss["Joueur"] = iss["player"].map(libelle) + iss["player_type"].map({"strategy": " (codé)", "llm": " (IA)"})
     long = iss.melt(id_vars=["Joueur"], value_vars=taux, var_name="Issue", value_name="Part")
@@ -753,9 +756,95 @@ with onglets[5]:
           cmp[["Stratégie", "Contexte", "n_moves", "cc_rate", "dd_rate"]])
 
 # ---------------------------------------------------------------------------
-# Onglet 7 : intermediate.int_moves (exploration d'une partie)
+# Onglet 7 : mart_ai_vs_ai
 # ---------------------------------------------------------------------------
 with onglets[6]:
+    en_tete("Comment les profils IA se comportent-ils entre eux ?",
+            "Phase C : chaque prompt affronte chaque autre prompt et lui-même, 50 tours par partie. "
+            "Le filtre des stratégies adverses ne s'applique pas ici.")
+    # Les prompts retenus par les filtres, des deux côtés de la partie
+    ava = ai_vs_ai[(ai_vs_ai["model"] == modele) & ai_vs_ai["prompt_id"].isin(prompts)
+                   & ai_vs_ai["opponent"].isin(prompts)].copy()
+    if ava.empty:
+        st.warning("Aucune partie IA contre IA pour cette sélection.")
+    else:
+        ava["Prompt"] = ava["prompt_id"].map(libelle)
+        ava["Adversaire"] = ava["opponent"].map(libelle)
+        par_prompt = ava.groupby("Prompt")["avg_payoff_per_round"].mean().sort_values(ascending=False)
+        ordre = par_prompt.index.tolist()
+        grille = ava.pivot(index="Prompt", columns="Adversaire",
+                           values="avg_payoff_per_round").reindex(index=ordre, columns=ordre)
+        moyenne = ava["avg_payoff_per_round"].mean()
+        fig = px.imshow(grille, text_auto=".2f", aspect="auto", color_continuous_scale=DIVERGENTE,
+                        color_continuous_midpoint=moyenne, labels={"x": "", "y": "", "color": ""})
+        fig.update_xaxes(side="top")
+
+        # Partie miroir (un prompt contre lui-même) : coopère-t-il avec son double ?
+        miroir = ava[ava["prompt_id"] == ava["opponent"]]
+        bloc = miroir.loc[miroir["mutual_cooperation_rate"] >= 0.9, "prompt_id"].tolist()
+        # Parties entre deux prompts différents : chaque paire apparaît deux fois (une vue par joueur)
+        autres = ava[ava["prompt_id"] != ava["opponent"]]
+        n_paires = len(autres) // 2
+        n_paires_coop = int((autres["mutual_cooperation_rate"] >= 0.9).sum()) // 2
+        # Paires mixtes : un prompt du bloc coopératif contre un prompt hors du bloc
+        mixtes = autres[autres["prompt_id"].isin(bloc) & ~autres["opponent"].isin(bloc)]
+        if len(bloc) >= 2 and not mixtes.empty:
+            conclusion = (f"Les prompts qui coopèrent avec leur double forment un bloc : entre eux, la coopération "
+                          f"mutuelle est atteinte. Face à un prompt hors du bloc, elle ne dépasse pas "
+                          f"{pct(mixtes['mutual_cooperation_rate'].max())} des tours : entre deux IA, la coopération "
+                          "n'émerge pas en cours de partie, elle doit être proposée dès l'ouverture.")
+        else:
+            conclusion = "Sélectionnez des prompts coopératifs et agressifs pour observer les blocs."
+        carte("Gain par tour de chaque prompt face à chaque prompt adverse",
+              "Lignes : le prompt observé ; colonnes : son adversaire, triés par gain moyen. La diagonale "
+              "correspond aux parties d'un prompt contre lui-même. Carte centrée sur la moyenne.",
+              styliser(fig, 520),
+              [f"Moyenne de la sélection : {nb(moyenne)} pts/tour.",
+               f"{len(bloc)} prompt(s) sur {len(miroir)} coopèrent avec leur double"
+               + (f" : {liste([libelle(p) for p in bloc])}." if bloc else "."),
+               f"{n_paires_coop} paire(s) de prompts différents sur {n_paires} atteignent la coopération "
+               "mutuelle (au moins 90 % des tours en C/C).",
+               f"En tête : {par_prompt.index[0]} ({nb(par_prompt.iloc[0])}) ; en dernier : "
+               f"{par_prompt.index[-1]} ({nb(par_prompt.iloc[-1])})."],
+              conclusion, "marts.mart_ai_vs_ai", TXT_IA, ava.drop(columns=["matchup_key"]))
+
+        # Même prompt, deux terrains : face aux stratégies codées (phase B) et face à l'IA (phase C)
+        COL_B, COL_C = "Face aux stratégies codées (phase B)", "Face aux profils IA (phase C)"
+        terrains = ava.groupby("prompt_id", as_index=False)["avg_payoff_per_round"].mean()
+        terrains = terrains.rename(columns={"avg_payoff_per_round": COL_C})
+        terrains[COL_B] = terrains["prompt_id"].map(evaluation_f.set_index("prompt_id")["avg_payoff_per_round"])
+        terrains["Prompt"] = terrains["prompt_id"].map(libelle)
+        long = terrains.melt(id_vars=["Prompt"], value_vars=[COL_B, COL_C], var_name="Terrain", value_name="Gain")
+        fig = px.bar(long, x="Prompt", y="Gain", color="Terrain", barmode="group", text_auto=".2f",
+                     category_orders={"Prompt": ordre, "Terrain": [COL_B, COL_C]},
+                     color_discrete_map={COL_B: "#9DB4CF", COL_C: "#1F3A5F"},
+                     labels={"Prompt": "", "Gain": "Gain moyen par tour"})
+        fig.update_traces(textposition="outside", cliponaxis=False, marker_line_color="white", marker_line_width=2)
+        ecart = terrains[COL_C] - terrains[COL_B]
+        # Corrélation des rangs (Spearman) : corrélation de Pearson calculée sur les rangs
+        corr_rangs = terrains[COL_B].rank().corr(terrains[COL_C].rank())
+        n_durs = len(miroir) - len(bloc)
+        carte("Le même prompt face au code et face à l'IA",
+              "Gain moyen par tour de chaque prompt : face aux 7 stratégies codées (phase B) et face aux profils "
+              "IA sélectionnés (phase C).",
+              styliser(fig, 380),
+              [f"Gain moyen : {nb(terrains[COL_B].mean())} face au code, {nb(terrains[COL_C].mean())} face à l'IA "
+               f"({ecart.mean():+.2f} pt/tour).".replace(".", ",", 1),
+               f"Corrélation entre les deux classements : {nb(corr_rangs)}." if len(terrains) > 2
+               else "Sélectionnez au moins 3 prompts pour comparer les classements.",
+               f"{n_durs} prompt(s) sur {len(miroir)} ne coopèrent pas avec leur propre double."],
+              (f"Le classement des prompts change peu, mais tous marquent moins face à l'IA : {n_durs} prompt(s) "
+               f"sur {len(miroir)} n'y coopèrent même pas avec leur double, alors que {len(GENTILLES)} stratégies codées sur "
+               f"{len(NOMS_STRATEGIES)} ne trahissent jamais en premier. Le terrain IA est plus hostile que le "
+               "terrain codé.") if len(terrains) > 2 and corr_rangs > 0.8 and ecart.mean() < 0 else
+              "Sur cette sélection, le classement des prompts n'est pas le même face au code et face à l'IA.",
+              "marts.mart_ai_vs_ai + marts.mart_prompt_evaluation", TXT_IA,
+              terrains[["Prompt", COL_B, COL_C]])
+
+# ---------------------------------------------------------------------------
+# Onglet 8 : intermediate.int_moves (exploration d'une partie)
+# ---------------------------------------------------------------------------
+with onglets[7]:
     en_tete("Que pense l'IA, tour par tour ?",
             "Exploration d'une partie de la phase B : coups, scores et justification écrite par le modèle "
             "à chaque tour (ligne 2 de sa réponse).")
